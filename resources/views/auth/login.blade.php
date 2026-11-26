@@ -1,3 +1,31 @@
+<?php
+session_start();
+
+if (isset($_SESSION['user_logged_in']) && $_SESSION['user_logged_in'] === true) {
+    $role = $_SESSION['user_role'] ?? 'user';
+    if ($role === 'super_admin') {
+        header("Location: superadmin/dashboard.php");
+    } elseif ($role === 'admin') {
+        header("Location: admin/dashboard.php");
+    } else {
+        header("Location: user/messages/index.php");
+    }
+    exit;
+}
+
+$error = $_GET['error'] ?? ($_SESSION['error'] ?? '');
+$success = $_GET['success'] ?? ($_SESSION['success'] ?? '');
+unset($_SESSION['error'], $_SESSION['success']);
+
+$errorMessages = [
+    'unauthorized'   => 'Access denied. Please use an official @nmuc.edu.my email address.',
+    'state_mismatch' => 'Security session invalid. Please try logging in again.',
+    'auth_failed'    => 'Microsoft verification failed or was cancelled.',
+    'token_failed'   => 'Failed to obtain an authentication token from Microsoft.',
+];
+$displayError = $errorMessages[$error] ?? $error;
+?>
+
 <!DOCTYPE html>
 <html lang="ms">
 <head>
