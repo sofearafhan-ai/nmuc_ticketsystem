@@ -14,7 +14,16 @@ use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+
+Mail::raw(
+    $request->message . "\n\n---\nPlease reply directly to this email to respond to your ticket.",
+    function ($mail) use ($ticket) {
+        $mail->to($ticket->user_email)
+             ->subject("Re: [#TC-{$ticket->ticket_id}] {$ticket->title}");
+    }
+);
 
 class AdminController extends Controller
 {
