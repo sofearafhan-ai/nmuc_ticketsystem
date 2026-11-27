@@ -5,7 +5,6 @@
 @section('content')
 
 <style>
-    /* Styling Scrollbar */
     .custom-scrollbar::-webkit-scrollbar {
         width: 6px;
     }
@@ -24,22 +23,17 @@
 <div class="h-[calc(100vh-100px)] md:h-[130vh] flex flex-col"
      x-data="{ mobileChatOpen: {{ request()->filled('ticket_id') ? 'true' : 'false' }} }">
 
-    <!-- MAIN CHAT CONTAINER -->
     <div class="flex-1 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col md:flex-row h-full">
 
-        <!-- LEFT PANEL: Conversation List (Web kekal sama; di phone sembunyi bila chat dibuka) -->
         <div :class="mobileChatOpen ? 'hidden md:flex' : 'flex'"
              class="w-full md:w-80 lg:w-96 border-b md:border-b-0 md:border-r border-slate-200 bg-white flex-col shrink-0 h-full">
-            
-            <!-- Top Header & Filter Bar (Fixed Header) -->
+
             <div class="p-4 border-b border-slate-100 space-y-3 shrink-0">
-                <!-- Total Tickets & Sort Dropdown -->
                 <div class="flex items-center justify-between">
                     <h3 class="font-bold text-slate-800 text-sm">
                         Total ticket <span class="text-slate-500 font-semibold ml-1">{{ count($conversations ?? []) }}</span>
                     </h3>
 
-                    <!-- Dropdown Sort -->
                     <div class="relative">
                         <select onchange="location = this.value;" class="text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 outline-none cursor-pointer hover:bg-slate-100 transition">
                             <option value="{{ route('admin.messages.index', array_merge(request()->query(), ['sort' => 'newest'])) }}" {{ request('sort') != 'oldest' ? 'selected' : '' }}>Newest</option>
@@ -48,7 +42,6 @@
                     </div>
                 </div>
 
-                <!-- Search Bar -->
                 <form action="{{ route('admin.messages.index') }}" method="GET" class="relative">
                     @if(request('status'))
                         <input type="hidden" name="status" value="{{ request('status') }}">
@@ -57,8 +50,7 @@
                     <input type="text" id="chatSearchInput" name="search" value="{{ request('search') }}" placeholder="Search..." 
                         class="w-full pl-9 pr-4 py-2 bg-slate-100/80 rounded-xl text-xs text-slate-800 placeholder-slate-400 border border-transparent focus:border-orange-500 focus:bg-white outline-none transition">
                 </form>
-                
-                <!-- Filter Status Buttons -->
+
                 <div class="flex items-center gap-1.5 text-xs pt-1">
                     <a href="{{ route('admin.messages.index', request()->only('search')) }}" 
                        class="px-3 py-1.5 rounded-xl font-bold cursor-pointer transition {{ !request('status') ? 'bg-orange-500 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
@@ -75,7 +67,6 @@
                 </div>
             </div>
 
-            <!-- Conversation Items Container -->
             <div class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100" id="chatListContainer">
                 @php
                     $chatList = $conversations ?? $tickets ?? [];
@@ -123,14 +114,12 @@
                         
                         <div class="w-1.5 self-stretch shrink-0 {{ $isActive ? 'bg-slate-900 rounded-r-md' : 'bg-transparent' }}"></div>
 
-                        <!-- Avatar -->
                         <div class="relative shrink-0 mt-0.5">
                             <div class="w-9 h-9 rounded-full bg-slate-400 text-white font-bold flex items-center justify-center text-xs shadow-2xs">
                                 <i class="fa-solid fa-diamond text-[10px]"></i>
                             </div>
                         </div>
 
-                        <!-- Chat Details Layout -->
                         <div class="flex-1 min-w-0 space-y-1 pr-2">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-extrabold text-slate-900 tracking-tight">
@@ -168,7 +157,6 @@
 
         </div>
 
-        <!-- RIGHT PANEL: Active Chat Area (Web kekal sama; di phone muncul penuh bila chat dipilih) -->
         <div :class="mobileChatOpen ? 'flex' : 'hidden md:flex'"
              class="flex-1 bg-white flex-col justify-between min-w-0 h-full">
             
@@ -182,10 +170,8 @@
                     $isTicketClosed = in_array($activeTicket->status ?? '', ['Close', 'Closed']);
                 @endphp
 
-                <!-- Active Chat Header (Fixed Header) -->
                 <div class="px-4 md:px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between shadow-2xs shrink-0">
                     <div class="flex items-center gap-3 min-w-0">
-                        <!-- Butang Back (Hanya muncul pada skrin phone, tersembunyi di web) -->
                         <button type="button"
                                 @click="mobileChatOpen = false"
                                 class="md:hidden w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition cursor-pointer"
@@ -194,7 +180,7 @@
                         </button>
 
                         <div class="w-10 h-10 rounded-full bg-emerald-500 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-xs">
-                            {{ strtoupper(substr($activeUserName, 0, 1)) }}
+                            <i class="fa-solid fa-user"></i>
                         </div>
                         
                         <div class="flex flex-col min-w-0">
@@ -225,13 +211,11 @@
                     </div>
                 </div>
 
-                <!-- Messages Container -->
                 <div class="flex-1 p-5 md:p-6 overflow-y-auto custom-scrollbar space-y-4 bg-white" id="messageScrollContainer">
                     
-                    <!-- 1. First Ticket Message (Submission oleh User) -->
                     <div class="flex items-end gap-2.5 max-w-[85%] md:max-w-[70%]">
                         <div class="w-8 h-8 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
-                            {{ strtoupper(substr($activeUserName, 0, 1)) }}
+                            <i class="fa-solid fa-user"></i>
                         </div>
 
                         <div class="bg-slate-100 text-slate-800 p-3.5 px-4 rounded-2xl rounded-bl-xs space-y-1">
@@ -245,7 +229,7 @@
                             @if(!empty($ticketMainAttachment) && $ticketMainAttachment !== 'no-image.png')
                                 @php
                                     $mainExt = strtolower(pathinfo($ticketMainAttachment, PATHINFO_EXTENSION));
-                                    $isMainImg = in_array($mainExt, ['jpg', 'jpeg', 'png', 'gif', 'webp']);
+                                    $isMainImg = in_array($mainExt, ['jpg', 'jpeg', 'png', 'pdf']);
                                 @endphp
                                 <div class="mt-2 pt-2 border-t border-slate-200/60">
                                     @if($isMainImg)
@@ -275,7 +259,6 @@
                         </div>
                     </div>
 
-                    <!-- 2. Replies Loop & System Event Logs -->
                     @if(isset($activeTicket->replies) && $activeTicket->replies->count() > 0)
                         @foreach($activeTicket->replies as $reply)
                             @php
@@ -353,14 +336,14 @@
                                     </div>
 
                                     <div class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
-                                        {{ strtoupper(substr($replyName, 0, 2)) }}
+                                        <i class="fa-solid fa-user"></i>
                                     </div>
                                 </div>
 
                             @else
                                 <div class="flex items-end gap-2.5 max-w-[85%] md:max-w-[70%]">
                                     <div class="w-8 h-8 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
-                                        {{ strtoupper(substr($replyName, 0, 1)) }}
+                                        <i class="fa-solid fa-user"></i>
                                     </div>
 
                                     <div class="bg-slate-100 text-slate-800 p-3.5 px-4 rounded-2xl rounded-bl-xs space-y-1">
@@ -395,7 +378,6 @@
                     @endif
                 </div>
 
-                <!-- Bottom Chat Input Bar (Fixed Bottom) -->
                 <div class="p-3 md:p-4 bg-white border-t border-slate-200 shrink-0">
                     @if($isTicketClosed)
                         <div class="p-3 bg-slate-100 rounded-xl text-center text-xs font-semibold text-slate-500 flex items-center justify-center gap-2 border border-slate-200">
@@ -406,7 +388,6 @@
                         <form action="{{ route('admin.messages.reply', $activeId) }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-2">
                             @csrf
 
-                            <!-- File Preview Bar -->
                             <div id="filePreviewContainer" class="hidden items-center justify-between bg-orange-50 px-3 py-1.5 rounded-lg border border-orange-200 text-xs text-orange-700">
                                 <span class="truncate flex items-center gap-1.5">
                                     <i id="attachmentTypeIcon" class="fa-solid fa-image text-orange-500"></i>
@@ -449,16 +430,13 @@
 
 </div>
 
-<!-- Client-side Script -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Auto Scroll Chat to Bottom
     const msgContainer = document.getElementById('messageScrollContainer');
     if (msgContainer) {
         msgContainer.scrollTop = msgContainer.scrollHeight;
     }
 
-    // Live Search Filter for Conversations
     const searchInput = document.getElementById('chatSearchInput');
     const chatItems = document.querySelectorAll('.chat-item');
 
@@ -476,7 +454,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Attachment File Preview & Validation
     const fileInput = document.getElementById('attachmentInput');
     const filePreviewContainer = document.getElementById('filePreviewContainer');
     const fileNameDisplay = document.getElementById('fileNameDisplay');

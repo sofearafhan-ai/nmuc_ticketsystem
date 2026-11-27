@@ -150,16 +150,16 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-orange-50 text-[11px] font-extrabold uppercase text-orange-400 tracking-wider border-b border-orange-100">
-                            <th class="p-2 text-center">Ticket ID</th>
-                            <th class="p-2 text-center">Title</th>
-                            <th class="p-2 text-center">Category</th>
-                            <th class="p-2 text-center">Type</th>
-                            <th class="p-2 text-center">Priority</th>
-                            <th class="p-2 text-center">Location</th>
-                            <th class="p-2 text-center">To Department</th>
-                            <th class="p-2 text-center">Status</th>
-                            <th class="p-2 text-center">Date</th>
-                            <th class="p-2 pr-4 text-center">Action</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">Ticket ID</th>
+                            <th class="py-3 px-4 text-center">Title</th>
+                            <th class="py-3 px-4 text-center">Category</th>
+                            <th class="py-3 px-4 text-center">Type</th>
+                            <th class="py-3 px-4 text-center">Priority</th>
+                            <th class="py-3 px-4 text-center">Location</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">To Department</th>
+                            <th class="py-3 px-4 text-center">Status</th>
+                            <th class="py-3 px-4 text-center">Date</th>
+                            <th class="py-3 px-4 text-center">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-xs font-medium text-slate-700">
@@ -208,12 +208,13 @@
                             <td class="p-2 pr-4 text-center">
                                 <div class="flex items-center justify-center gap-2">
                                     <a href="{{ route('messages.index', ['ticket_id' => $ticket->ticket_id]) }}" 
-                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition"
-                                       title="View Messages">
-                                        <i class="fa-solid fa-comments text-orange-500"></i>
+                                    class="group px-2.5 py-1.5 bg-slate-100 hover:bg-orange-500 text-slate-600 hover:text-white rounded-lg text-xs font-semibold transition border border-slate-200 hover:border-orange-500 flex items-center gap-1 cursor-pointer"
+                                    title="View Messages">
+                                        <i class="fa-solid fa-comments text-orange-500 group-hover:text-white transition"></i>
+                                    </a>
 
                                     <form action="{{ route('tickets.destroy', $ticket->ticket_id) }}" method="POST" 
-                                          onsubmit="return confirm('Are you sure you want to delete this ticket?');" class="inline-block">
+                                        onsubmit="return confirm('Are you sure you want to delete this ticket?');" class="inline-block m-0">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" 

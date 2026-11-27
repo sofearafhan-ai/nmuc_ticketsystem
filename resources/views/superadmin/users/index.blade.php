@@ -82,7 +82,7 @@
 
                     <select name="role" onchange="this.form.submit()" class="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500 transition cursor-pointer">
                         <option value="">All Roles</option>
-                        <option value="Authentication User" {{ request('role') == 'Authentication User' ? 'selected' : '' }}>User</option>
+                        <option value="User" {{ request('role') == 'Authentication User' ? 'selected' : '' }}>User</option>
                         <option value="Admin" {{ request('role') == 'Admin' ? 'selected' : '' }}>Admin</option>
                         <option value="Super Admin" {{ request('role') == 'Super Admin' ? 'selected' : '' }}>Super Admin</option>
                     </select>

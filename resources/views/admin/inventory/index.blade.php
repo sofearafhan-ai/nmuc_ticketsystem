@@ -92,15 +92,15 @@
                     <thead>
                         <tr class="border-b border-orange-100 bg-orange-50 text-orange-400 uppercase text-[11px] font-bold tracking-wider">
                             <th class="py-1 px-1 text-center">NO</th>
-                            <th class="py-1 px-1 text-center">NAME</th>
-                            <th class="py-1 px-1 text-center">TYPE</th>
-                            <th class="py-1 px-1 text-center">MANUFACTURER</th>
-                            <th class="py-1 px-1 text-center">MODEL</th>
-                            <th class="py-2 px-2 text-center">SERIAL NO.</th>
-                            <th class="py-2 px-2 text-center">LOCATION</th>
-                            <th class="py-3 px-3 text-center">STATUS</th>
-                            <th class="py-2 px-2 text-center">REGISTERED BY</th>
-                            <th class="py-1 px-1 text-center">ATTACHMENT</th>
+                            <th class="py-3 px-4 text-center">NAME</th>
+                            <th class="py-3 px-4 text-center">TYPE</th>
+                            <th class="py-3 px-4 text-center">MANUFACTURER</th>
+                            <th class="py-3 px-4 text-center">MODEL</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">SERIAL NO.</th>
+                            <th class="py-3 px-4 text-center">LOCATION</th>
+                            <th class="py-3 px-4 text-center">STATUS</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">REGISTERED BY</th>
+                            <th class="py-3 px-4 text-center">ATTACHMENT</th>
                             <th class="py-1 px-1 text-center">ACTIONS</th>
                         </tr>
                     </thead>

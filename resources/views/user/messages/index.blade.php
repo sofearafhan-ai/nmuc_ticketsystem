@@ -294,7 +294,7 @@
                         </div>
 
                         <div class="w-7 h-7 md:w-8 md:h-8 rounded-full bg-slate-900 text-white text-[10px] md:text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
-                            {{ strtoupper(substr(Auth::user()->full_name ?? Auth::user()->name ?? 'U', 0, 2)) }}
+                            <i class="fa-solid fa-user"></i>
                         </div>
                     </div>
 
@@ -378,7 +378,7 @@
 
                                 <div class="flex items-end gap-2.5 max-w-[85%] md:max-w-[70%]">
                                     <div class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
-                                        {{ strtoupper(substr($replyName, 0, 2)) }}
+                                        <i class="fa-solid fa-user"></i>
                                     </div>
 
                                     <div class="bg-slate-100 text-slate-800 p-3.5 px-4 rounded-2xl rounded-bl-xs space-y-1">
@@ -458,7 +458,7 @@
                                     </div>
 
                                     <div class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
-                                        {{ strtoupper(substr(Auth::user()->full_name ?? Auth::user()->name ?? 'U', 0, 2)) }}
+                                        <i class="fa-solid fa-user"></i>
                                     </div>
                                 </div>
                             @endif

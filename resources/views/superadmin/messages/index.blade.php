@@ -23,14 +23,11 @@
 <div class="h-[calc(100vh-100px)] md:h-[130vh] flex flex-col"
      x-data="{ mobileChatOpen: {{ request()->filled('ticket_id') ? 'true' : 'false' }} }">
 
-    <!-- MAIN CHAT CONTAINER -->
     <div class="flex-1 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col md:flex-row h-full">
 
-        <!-- LEFT PANEL: Conversation List  -->
         <div :class="mobileChatOpen ? 'hidden md:flex' : 'flex'"
              class="w-full md:w-80 lg:w-96 border-b md:border-b-0 md:border-r border-slate-200 bg-white flex-col shrink-0 h-full">
-            
-            <!-- Top Header & Filter Bar (Fixed Header) -->
+
             <div class="p-4 border-b border-slate-100 space-y-3 shrink-0">
                 <div class="flex items-center justify-between">
                     <h3 class="font-bold text-slate-800 text-sm">
@@ -160,7 +157,6 @@
 
         </div>
 
-        <!-- RIGHT PANEL: Active Chat Area  -->
         <div :class="mobileChatOpen ? 'flex' : 'hidden md:flex'"
              class="flex-1 bg-white flex-col justify-between min-w-0 h-full">
             
@@ -184,7 +180,7 @@
                         </button>
 
                         <div class="w-10 h-10 rounded-full bg-emerald-500 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-xs">
-                            {{ strtoupper(substr($activeUserName, 0, 1)) }}
+                            <i class="fa-solid fa-user"></i>
                         </div>
                         
                         <div class="flex flex-col min-w-0">
@@ -216,11 +212,10 @@
                 </div>
 
                 <div class="flex-1 p-5 md:p-6 overflow-y-auto custom-scrollbar space-y-4 bg-white" id="messageScrollContainer">
-                    
-                    <!-- 1. First Ticket Message -->
+
                     <div class="flex items-end gap-2.5 max-w-[85%] md:max-w-[70%]">
                         <div class="w-8 h-8 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
-                            {{ strtoupper(substr($activeUserName, 0, 1)) }}
+                            <i class="fa-solid fa-user"></i>
                         </div>
 
                         <div class="bg-slate-100 text-slate-800 p-3.5 px-4 rounded-2xl rounded-bl-xs space-y-1">
@@ -264,7 +259,6 @@
                         </div>
                     </div>
 
-                    <!-- 2. Replies Loop & System Event Logs -->
                     @if(isset($activeTicket->replies) && $activeTicket->replies->count() > 0)
                         @foreach($activeTicket->replies as $reply)
                             @php
@@ -371,14 +365,14 @@
                                     </div>
 
                                     <div class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
-                                        {{ strtoupper(substr($replyName, 0, 2)) }}
+                                        <i class="fa-solid fa-user"></i>
                                     </div>
                                 </div>
 
                             @else
                                 <div class="flex items-end gap-2.5 max-w-[85%] md:max-w-[70%]">
                                     <div class="w-8 h-8 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
-                                        {{ strtoupper(substr($replyName, 0, 1)) }}
+                                        <i class="fa-solid fa-user"></i>
                                     </div>
 
                                     <div class="bg-slate-100 text-slate-800 p-3.5 px-4 rounded-2xl rounded-bl-xs space-y-1">
@@ -470,7 +464,6 @@
 
 </div>
 
-<!-- Client-side Script  -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const msgContainer = document.getElementById('messageScrollContainer');

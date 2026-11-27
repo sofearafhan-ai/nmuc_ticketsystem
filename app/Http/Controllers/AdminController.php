@@ -17,14 +17,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
-Mail::raw(
-    $request->message . "\n\n---\nPlease reply directly to this email to respond to your ticket.",
-    function ($mail) use ($ticket) {
-        $mail->to($ticket->user_email)
-             ->subject("Re: [#TC-{$ticket->ticket_id}] {$ticket->title}");
-    }
-);
-
 class AdminController extends Controller
 {
     public function exportTickets(Request $request)
@@ -495,6 +487,23 @@ class AdminController extends Controller
                 'notification_message' => $senderName . ' replied: ' . Str::limit(strip_tags($request->message), 60),
                 'notification_link'    => route('messages.index', ['ticket_id' => $ticket->ticket_id]),
             ]);
+        }
+
+        if (!empty($ticket->user_email)) {
+            Mail::raw(
+                "Dear {$ticket->user_name},\n\n" .
+                "{$senderName} has replied to your ticket ({$displayTicketNo}):\n\n" .
+                "\"{$request->message}\"\n\n" .
+                "---\nPlease reply directly to this email to respond to your ticket.",
+                function ($mail) use ($ticket, $attachmentPath) {
+                    $mail->to($ticket->user_email)
+                         ->subject("Re: [#TC-{$ticket->ticket_id}] {$ticket->title}");
+
+                    if ($attachmentPath) {
+                        $mail->attach(storage_path('app/public/' . $attachmentPath));
+                    }
+                }
+            );
         }
 
         return redirect()->route('admin.messages.index', ['ticket_id' => $ticketId])

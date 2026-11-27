@@ -151,16 +151,16 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="border-b border-orange-100 bg-orange-50 text-orange-400 uppercase text-[11px] font-bold tracking-wider">
-                            <th class="p-2 text-center">Ticket ID</th>
-                            <th class="p-2 text-center">Title</th>
-                            <th class="p-2 text-center">Submitted By</th>
-                            <th class="p-2 text-center">Category</th>
-                            <th class="p-2 text-center">Priority</th>
-                            <th class="p-2 text-center">Status</th>
-                            <th class="p-2 text-center">PiC</th>
-                            <th class="p-2 text-center">Department</th>
-                            <th class="p-2 text-center">Date</th>
-                            <th class="p-2 text-center">Action</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">Ticket ID</th>
+                            <th class="py-3 px-4 text-center">Title</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">Submitted By</th>
+                            <th class="py-3 px-4 text-center">Category</th>
+                            <th class="py-3 px-4 text-center">Type</th>
+                            <th class="py-3 px-4 text-center">Priority</th>
+                            <th class="py-3 px-4 text-center">Status</th>
+                            <th class="py-3 px-4 text-center">PiC</th>
+                            <th class="py-3 px-4 text-center">Date</th>
+                            <th class="py-3 px-4 text-center">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 text-sm">

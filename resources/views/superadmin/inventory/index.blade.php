@@ -187,15 +187,15 @@
                     <thead>
                         <tr class="border-b border-orange-100 bg-orange-50 text-orange-400 uppercase text-[11px] font-bold tracking-wider">
                             <th class="py-1 px-1 text-center">NO</th>
-                            <th class="py-1 px-1 text-center">NAME</th>
-                            <th class="py-1 px-1 text-center">TYPE</th>
-                            <th class="py-1 px-1 text-center">MANUFACTURER</th>
-                            <th class="py-1 px-1 text-center">MODEL</th>
-                            <th class="py-1 px-1 text-center">SERIAL NO.</th>
-                            <th class="py-1 px-1 text-center">LOCATION</th>
-                            <th class="py-1 px-1 text-center">STATUS</th>
-                            <th class="py-1 px-1 text-center">REGISTERED BY</th>
-                            <th class="py-1 px-1 text-center">ATTACHMENT</th>
+                            <th class="py-3 px-4 text-center">NAME</th>
+                            <th class="py-3 px-4 text-center">TYPE</th>
+                            <th class="py-3 px-4 text-center">MANUFACTURER</th>
+                            <th class="py-3 px-4 text-center">MODEL</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">SERIAL NO.</th>
+                            <th class="py-3 px-4 text-center">LOCATION</th>
+                            <th class="py-3 px-4 text-center">STATUS</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">REGISTERED BY</th>
+                            <th class="py-3 px-4 text-center">ATTACHMENT</th>
                             <th class="py-1 px-1 text-center">ACTIONS</th>
                         </tr>
                     </thead>
@@ -237,7 +237,7 @@
                                 </td>
 
                                 <td class="p-3 text-xs text-slate-700 font-semibold text-center">
-                                        {{ $item->item_location ?? 'N/A' }}
+                                    {{ $item->item_location ?? 'N/A' }}
                                 </td>
 
                                 <td class="p-2 text-xs text-slate-500 font-medium text-center">
@@ -294,10 +294,9 @@
                                               onsubmit="return confirm('Are you sure you want to delete this asset record?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" 
-                                                    title="Delete Item"
-                                                    class="p-2 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white rounded-xl text-xs font-semibold transition border border-red-200 hover:border-red-600 flex items-center justify-center cursor-pointer">
-                                                <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                            <button type="submit" title="Delete Item"
+                                                    class="px-2.5 py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white rounded-lg text-xs font-semibold transition border border-red-200 hover:border-red-600 flex items-center gap-1 cursor-pointer">
+                                                <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </form>
                                     </div>
