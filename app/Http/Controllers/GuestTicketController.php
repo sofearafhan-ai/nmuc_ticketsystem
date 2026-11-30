@@ -6,6 +6,8 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Notification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class GuestTicketController extends Controller
 {
@@ -21,7 +23,13 @@ class GuestTicketController extends Controller
             'description' => 'required|string',
             'user_name'   => 'required|string|max:255',
             'user_email'  => 'required|email|max:255',
-            'nmuc_email'  => 'required|email|exists:users,email',
+            'nmuc_email'  => ['required', 'email', 'max:255', function ($attribute, $value, $fail) {
+                    $email = strtolower(trim($value));
+                    if (!str_ends_with($email, '@nmuc.edu.my')) {
+                        $fail('Please enter a valid NMUC email address (@nmuc.edu.my). ');
+                    }
+                },
+            ],
             'id'          => 'required|string|max:255',
             'type'        => 'required|in:Incident,Request',
             'category'    => 'required|string',
@@ -29,7 +37,20 @@ class GuestTicketController extends Controller
             'image'       => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ]);
 
-        $nmucUser = User::where('email', $request->nmuc_email)->first();
+        $nmucEmail = strtolower(trim($request->nmuc_email));
+
+        $nmucUser = User::where('email', $nmucEmail)->first();
+
+        if (!$nmucUser) {
+            $nmucUser = User::create([
+                'full_name'   => $request->user_name,
+                'nmuc_id'     => $request->id ?? $request->nmuc_id,
+                'email'       => $nmucEmail,
+                'password'    => Hash::make(Str::random(24)),
+                'role'        => 'Authentication User',
+                'user_status' => 'Active',
+            ]);
+        }
 
         $itDepartmentId = 2;
 
@@ -56,7 +77,7 @@ class GuestTicketController extends Controller
             'priority'      => $request->priority,
             'user_id'       => $nmucUser->user_id,
             'department_id' => $itDepartmentId,
-            'location'      => $request->location,
+            'location'      => $request->location ?? '-',
         ]);
 
         $createdTicketId = $ticket->ticket_id ?? $ticket->id;

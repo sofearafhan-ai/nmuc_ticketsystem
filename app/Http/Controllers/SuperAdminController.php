@@ -8,6 +8,7 @@ use App\Models\Inventory;
 use App\Models\Department;
 use App\Models\TicketReply;
 use App\Models\Notification;
+use App\Services\MicrosoftGraphMailService;
 use App\Exports\SuperAdmin\UserExport;
 use App\Exports\SuperAdmin\TicketsExport;
 use App\Exports\SuperAdmin\InventoryExport;
@@ -396,7 +397,7 @@ class SuperAdminController extends Controller
         return view('superadmin.messages.index', compact('conversations', 'activeTicket'));
     }
 
-    public function messagesReply(Request $request, $ticketId)
+    public function messagesReply(Request $request, $ticketId, MicrosoftGraphMailService $graphMail)
     {
         $request->validate([
             'message'    => 'required|string',
@@ -404,6 +405,8 @@ class SuperAdminController extends Controller
         ]);
 
         $ticket = Ticket::where('ticket_id', $ticketId)->firstOrFail();
+        $user = Auth::user();
+        $senderName = $user->full_name ?? $user->name ?? 'Super Admin';
 
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
@@ -412,7 +415,7 @@ class SuperAdminController extends Controller
 
         $ticket->replies()->create([
             'user_id'     => Auth::id(),
-            'sender_name' => Auth::user()->full_name ?? Auth::user()->name ?? 'Super Admin',
+            'sender_name' => $senderName,
             'sender_role' => 'Super Admin',
             'message'     => $request->message,
             'attachment'  => $attachmentPath,
@@ -423,9 +426,23 @@ class SuperAdminController extends Controller
                 'user_id'              => $ticket->user_id,
                 'notification_type'    => 'admin_reply',
                 'notification_title'   => 'New Reply on #TC-' . $ticket->ticket_id,
-                'notification_message' => (Auth::user()->full_name ?? 'Super Admin') . ' replied: ' . \Illuminate\Support\Str::limit(strip_tags($request->message), 60),
+                'notification_message' => $senderName . ' replied: ' . \Illuminate\Support\Str::limit(strip_tags($request->message), 60),
                 'notification_link'    => route('messages.index', ['ticket_id' => $ticket->ticket_id]),
             ]);
+        }
+
+        if (!empty($ticket->user_email)) {
+            $fullAttachmentPath = $attachmentPath ? storage_path('app/public/' . $attachmentPath) : null;
+
+            $graphMail->sendMail(
+                $ticket->user_email,
+                "Re: [#TC-{$ticket->ticket_id}] {$ticket->title}",
+                "Greetings {$ticket->user_name},\n\n" .
+                "{$senderName} replied to your ticket ([#TC-{$ticket->ticket_id}]):\n\n" .
+                "\"{$request->message}\"\n\n" .
+                "---\nPlease reply directly to this email to respond to your ticket.",
+                $fullAttachmentPath
+            );
         }
 
         return redirect()->route('superadmin.messages.index', ['ticket_id' => $ticketId])
@@ -460,7 +477,7 @@ class SuperAdminController extends Controller
         ));
     }
 
-    public function ticketsUpdate(Request $request, $id)
+    public function ticketsUpdate(Request $request, $id, MicrosoftGraphMailService $graphMail)
     {
         $ticket = Ticket::where('ticket_id', $id)->firstOrFail();
 
@@ -477,6 +494,8 @@ class SuperAdminController extends Controller
             'pic'           => $request->pic,
         ]);
 
+        $displayTicketNo = str_starts_with($ticket->ticket_id, '#') ? $ticket->ticket_id : '#TC-' . $ticket->ticket_id;
+
         if ($request->filled('pic') && $oldPic != $request->pic) {
             $picUser = User::where('user_id', $request->pic)->first();
             $picName = $picUser ? ($picUser->full_name ?? $picUser->name) : 'Admin';
@@ -489,10 +508,6 @@ class SuperAdminController extends Controller
                 'message'     => 'PIC_CHANGE:' . $picName,
             ]);
 
-            $picUser = \App\Models\User::where('user_id', $request->pic)
-                ->orWhere('user_id', $request->pic)
-                ->first();
-
             if ($picUser) {
                 $roleName = strtolower($picUser->role ?? $picUser->user_role ?? '');
                 $picLink = in_array($roleName, ['super admin', 'superadmin'])
@@ -502,20 +517,40 @@ class SuperAdminController extends Controller
                 Notification::create([
                     'user_id'              => $picUser->user_id,
                     'notification_type'    => 'pic_assigned',
-                    'notification_title'   => 'New Ticket Assigned (#TC-' . $ticket->ticket_id . ')',
+                    'notification_title'   => 'New Ticket Assigned (' . $displayTicketNo . ')',
                     'notification_message' => 'You have been assigned to ticket: ' . $ticket->title,
                     'notification_link'    => $picLink,
                     'is_read'              => 0,
                 ]);
+
+                if (!empty($picUser->email)) {
+                    $ccEmails = array_filter([
+                        $ticket->user_email,
+                        Auth::user()->email ?? null,
+                    ]);
+
+                    $graphMail->sendMail(
+                        $picUser->email,
+                        "Re: [{$displayTicketNo}] {$ticket->title} - Ticket Assigned",
+                        "Greetings {$picName},\n\n" .
+                        "Ticket [{$displayTicketNo}] ({$ticket->title}) has been assigned to you as PIC.\n" .
+                        "Submitted by: {$ticket->user_name} ({$ticket->user_email})\n" .
+                        "Priority: {$ticket->priority} | Status: {$ticket->status}\n\n" .
+                        "Issue Description:\n\"" . strip_tags($ticket->description) . "\"\n\n" .
+                        "---\nPlease reply all to this email to communicate directly with the user.",
+                        null,
+                        $ccEmails
+                    );
+                }
             }
 
             if ($ticket->user_id && $ticket->user_id != Auth::id()) {
                 Notification::create([
-                    'user_id'               => $ticket->user_id,
-                    'notification_type'     => 'pic_assigned',
-                    'notification_title'    => 'PIC Assigned on (#TC-' . $ticket->ticket_id . ')',
-                    'notification_message'  => $picName . 'has taken over your ticket.',
-                    'notification_link'     => route('messages.index', ['ticket_id' => $ticket->ticket_id]),
+                    'user_id'              => $ticket->user_id,
+                    'notification_type'    => 'pic_assigned',
+                    'notification_title'   => 'PIC Assigned on (' . $displayTicketNo . ')',
+                    'notification_message' => $picName . ' has taken over your ticket.',
+                    'notification_link'    => route('messages.index', ['ticket_id' => $ticket->ticket_id]),
                 ]);
             }
         }
@@ -533,7 +568,7 @@ class SuperAdminController extends Controller
                 Notification::create([
                     'user_id'              => $ticket->user_id,
                     'notification_type'    => 'status_update',
-                    'notification_title'   => 'Ticket #TC-' . $ticket->ticket_id . ' Status Updated',
+                    'notification_title'   => 'Ticket ' . $displayTicketNo . ' Status Updated',
                     'notification_message' => 'Your ticket status has been updated to ' . $request->status . '.',
                     'notification_link'    => route('messages.index', ['ticket_id' => $ticket->ticket_id]),
                 ]);

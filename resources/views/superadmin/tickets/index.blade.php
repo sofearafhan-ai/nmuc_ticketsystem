@@ -155,10 +155,10 @@
                             <th class="py-3 px-4 text-center">Title</th>
                             <th class="py-3 px-4 text-center truncate max-w-xs">Submitted By</th>
                             <th class="py-3 px-4 text-center">Category</th>
-                            <th class="py-3 px-4 text-center">Type</th>
                             <th class="py-3 px-4 text-center">Priority</th>
                             <th class="py-3 px-4 text-center">Status</th>
                             <th class="py-3 px-4 text-center">PiC</th>
+                            <th class="py-3 px-4 text-center">Department</th>
                             <th class="py-3 px-4 text-center">Date</th>
                             <th class="py-3 px-4 text-center">Action</th>
                         </tr>

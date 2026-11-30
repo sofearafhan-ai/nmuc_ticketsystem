@@ -10,13 +10,13 @@ class User extends Authenticatable
     use Notifiable;
 
     protected $primaryKey = 'user_id';
+    public $timestamps = false;
 
     const UPDATED_AT = null;
 
     protected $fillable = [
-        'nmuc_id',
-        'name',
         'full_name',
+        'nmuc_id',
         'email',
         'password',
         'role',

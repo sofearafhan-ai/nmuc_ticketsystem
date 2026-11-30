@@ -92,14 +92,18 @@
                                             {{ $dept->code ?? 'N/A' }}
                                         </span>
                                     </td>
-                                    <td class="p-3 text-center">
-                                        <form action="{{ route('superadmin.departments.destroy', $dept->department_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this department?');" class="inline">
+                                    <td class="py-3 px-4 text-center">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <form action="{{ route('superadmin.departments.destroy', $dept->department_id) }}" method="POST" 
+                                            onsubmit="return confirm('Are you sure you want to delete this department?');" class="inline">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="px-3 py-1.5 bg-red-50 hover:bg-red-500 hover:text-white text-red-600 rounded-lg text-xs font-bold transition border border-red-200">
-                                                <i class="fa-solid fa-trash mr-1"></i>
+                                            <button type="submit" title="Delete"
+                                                    class="px-2.5 py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white rounded-lg text-xs font-semibold transition border border-red-200 hover:border-red-600 flex items-center gap-1 cursor-pointer">
+                                                <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </form>
+                                    </div>
                                     </td>
                                 </tr>
                             @empty

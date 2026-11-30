@@ -7,6 +7,7 @@ use App\Models\Department;
 use App\Models\User;
 use App\Models\Notification;
 use App\Exports\User\TicketsExport;
+use App\Services\MicrosoftGraphMailService;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Auth;
@@ -79,7 +80,7 @@ class UserController extends Controller
         return view('user.messages.index', compact('conversations', 'activeTicket', 'replyName', 'adminDept', 'userTicketStats'));
     }
 
-    public function messagesReply(Request $request, $ticketId)
+    public function messagesReply(Request $request, $ticketId, MicrosoftGraphMailService $graphMail)
     {
         $ticket = Ticket::where('ticket_id', $ticketId)->firstOrFail();
 
@@ -108,6 +109,9 @@ class UserController extends Controller
         ]);
 
         $displayTicketNo = (str_starts_with($ticket->ticket_id, '#') ? '' : '#TC-') . $ticket->ticket_id;
+        $fullAttachmentPath = $attachmentPath ? storage_path('app/public/' . $attachmentPath) : null;
+
+        $superAdminEmails = User::where('role', 'Super Admin')->pluck('email')->toArray();
 
         if (!empty($ticket->pic)) {
             $picUser = User::where('user_id', $ticket->pic)->first();
@@ -123,6 +127,19 @@ class UserController extends Controller
                     'notification_message' => $senderName . ' replied: ' . Str::limit(strip_tags($request->message), 60),
                     'notification_link'    => $link,
                 ]);
+
+                if (!empty($picUser->email)) {
+                    $graphMail->sendMail(
+                        $picUser->email,
+                        "Re: [{$displayTicketNo}] {$ticket->title}",
+                        "Greetings {$picUser->full_name},\n\n" .
+                        "{$senderName} replied to ticket ([{$displayTicketNo}]):\n\n" .
+                        "\"{$request->message}\"\n\n" .
+                        "---\nPlease reply all to this email to respond.",
+                        $fullAttachmentPath,
+                        array_merge($superAdminEmails, [$ticket->user_email])
+                    );
+                }
             }
         } else {
             $superAdmins = User::where('role', 'Super Admin')->get();
@@ -134,6 +151,20 @@ class UserController extends Controller
                     'notification_message' => $senderName . ' replied: ' . Str::limit(strip_tags($request->message), 60),
                     'notification_link'    => route('superadmin.messages.index', ['ticket_id' => $ticket->ticket_id]),
                 ]);
+            }
+
+            $primarySa = $superAdmins->first();
+            if ($primarySa && !empty($primarySa->email)) {
+                $graphMail->sendMail(
+                    $primarySa->email,
+                    "Re: [{$displayTicketNo}] {$ticket->title}",
+                    "Greetings {$primarySa->full_name},\n\n" .
+                    "{$senderName} replied to ticket ([{$displayTicketNo}]):\n\n" .
+                    "\"{$request->message}\"\n\n" .
+                    "---\nPlease reply all to this email to respond.",
+                    $fullAttachmentPath,
+                    array_merge($superAdminEmails, [$ticket->user_email])
+                );
             }
         }
 

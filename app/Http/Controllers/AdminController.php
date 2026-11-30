@@ -10,6 +10,7 @@ use App\Models\Department;
 use App\Models\Notification;
 use App\Exports\TicketsExport;
 use App\Exports\InventoryExport;
+use App\Services\MicrosoftGraphMailService;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -451,7 +452,7 @@ class AdminController extends Controller
             ->with('tickets', $conversations);
     }
 
-    public function replyMessage(Request $request, $ticketId)
+    public function replyMessage(Request $request, $ticketId, MicrosoftGraphMailService $graphMail)
     {
         $request->validate([
             'message'    => 'required|string',
@@ -490,19 +491,27 @@ class AdminController extends Controller
         }
 
         if (!empty($ticket->user_email)) {
-            Mail::raw(
-                "Dear {$ticket->user_name},\n\n" .
-                "{$senderName} has replied to your ticket ({$displayTicketNo}):\n\n" .
-                "\"{$request->message}\"\n\n" .
-                "---\nPlease reply directly to this email to respond to your ticket.",
-                function ($mail) use ($ticket, $attachmentPath) {
-                    $mail->to($ticket->user_email)
-                         ->subject("Re: [#TC-{$ticket->ticket_id}] {$ticket->title}");
+            $fullAttachmentPath = $attachmentPath ? storage_path('app/public/' . $attachmentPath) : null;
 
-                    if ($attachmentPath) {
-                        $mail->attach(storage_path('app/public/' . $attachmentPath));
-                    }
+            $superAdminEmails = User::where('role', 'Super Admin')->pluck('email')->toArray();
+            $ccEmails = array_merge($superAdminEmails, [$user->email ?? null]);
+
+            if (!empty($ticket->pic)) {
+                $picUser = User::where('user_id', $ticket->pic)->first();
+                if ($picUser && !empty($picUser->email)) {
+                    $ccEmails[] = $picUser->email;
                 }
+            }
+
+            $graphMail->sendMail(
+                $ticket->user_email,
+                "Re: [{$displayTicketNo}] {$ticket->title}",
+                "Greetings {$ticket->user_name},\n\n" .
+                "{$senderName} replied to your ticket ([{$displayTicketNo}]):\n\n" .
+                "\"{$request->message}\"\n\n" .
+                "---\nPlease reply all to this email to respond to your ticket.",
+                $fullAttachmentPath,
+                $ccEmails
             );
         }
 
