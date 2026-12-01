@@ -660,7 +660,7 @@ class AdminController extends Controller
                 <p style='margin: 0 0 20px 0; color: #0f172a;'>{$htmlMessage}</p>
                 <p style='margin: 0; font-size: 12px; color: #64748b;'>
                     -----------------------------------------<br>
-                    Please reply directly to this email to respond to your ticket.
+                    Please reply directly to this email or through system to respond to your ticket.
                 </p>
             </div>";
 
