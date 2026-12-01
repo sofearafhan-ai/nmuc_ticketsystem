@@ -171,7 +171,7 @@
                             @endphp
                             <tr class="hover:bg-orange-50/40 transition">
                                 <td class="p-2 text-xs font-bold text-slate-900 text-center truncate max-w-xs">{{ $formattedTicketNo }}</td>
-                                <td class="p-2 font-semibold text-slate-800 text-center text-xs">
+                                <td class="p-2 font-semibold text-slate-800 text-xs">
                                     <a href="{{ route('superadmin.messages.index', ['ticket_id' => $ticketId]) }}" class="hover:text-orange-600 hover:underline">
                                         {{ $ticket->title }}
                                     </a>

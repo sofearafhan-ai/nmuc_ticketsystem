@@ -72,7 +72,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/admin/messages', [AdminController::class, 'messages'])->name('admin.messages.index');
         Route::get('/admin/messages/{ticketId}', [AdminController::class, 'showConversation'])->name('admin.messages.show');
         Route::post('/admin/messages/{ticketId}', [AdminController::class, 'replyMessage'])->name('admin.messages.reply');
-        
+
+        Route::get('/admin/my-messages', [AdminController::class, 'myMessages'])->name('admin.my-messages.index');
+        Route::post('/admin/my-messages/{ticketId}', [AdminController::class, 'replyMyMessage'])->name('admin.my-messages.reply');
+                
         Route::get('/admin/inventory', [AdminController::class, 'inventory'])->name('admin.inventory.index');
 
         Route::get('/admin/inventory/export', [AdminController::class, 'exportInventory'])->name('admin.inventory.export');
@@ -87,7 +90,6 @@ Route::middleware(['auth'])->group(function () {
 
     // Route Super Admin 
     Route::middleware(['role:Super Admin'])->prefix('superadmin')->name('superadmin.')->group(function () {
-        // Dashboard, Users & Departments
         Route::get('/dashboard', [SuperAdminController::class, 'dashboard'])->name('dashboard');
         Route::get('/users', [SuperAdminController::class, 'usersIndex'])->name('users.index');
 
@@ -104,7 +106,6 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/departments', [SuperAdminController::class, 'departmentsStore'])->name('departments.store');
         Route::delete('/departments/{id}', [SuperAdminController::class, 'departmentsDestroy'])->name('departments.destroy');
 
-        // TICKETS FOR SUPER ADMIN 
         Route::get('/tickets', [SuperAdminController::class, 'ticketsIndex'])->name('tickets.index');
         Route::get('/tickets/create', [SuperAdminController::class, 'ticketsCreate'])->name('tickets.create');
         Route::post('/tickets', [SuperAdminController::class, 'ticketsStore'])->name('tickets.store');
@@ -115,9 +116,11 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/messages', [SuperAdminController::class, 'messagesIndex'])->name('messages.index');
         Route::post('/messages/{ticket_id}/reply', [SuperAdminController::class, 'messagesReply'])->name('messages.reply');
 
+        Route::get('/my-messages', [SuperAdminController::class, 'myMessages'])->name('my-messages.index');
+        Route::post('/my-messages/{ticketId}', [SuperAdminController::class, 'replyMyMessage'])->name('my-messages.reply');
+
         Route::delete('/tickets/{id}', [SuperAdminController::class, 'ticketsDestroy'])->name('tickets.destroy');
         
-        // INVENTORY FOR SUPER ADMIN 
         Route::get('/inventory', [SuperAdminController::class, 'inventoryIndex'])->name('inventory.index');
         Route::get('/inventory/create', [SuperAdminController::class, 'inventoryCreate'])->name('inventory.create');
         Route::post('/inventory', [SuperAdminController::class, 'inventoryStore'])->name('inventory.store');

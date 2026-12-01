@@ -21,16 +21,30 @@ class MicrosoftAuthController extends Controller
             $microsoftUser = Socialite::driver('microsoft')->user();
             $email = strtolower($microsoftUser->getEmail());
 
-            if (!str_ends_with($email, '@nmuc.edu.my')) {
-                return redirect()->route('login')->with('error', 'Access denied. Please use an official @nmuc.edu.my email address.');
+            $allowedDomains = ['@nmuc.edu.my', '@student.nmuc.edu.my'];
+            $isAllowed = false;
+
+            foreach ($allowedDomains as $domain) {
+                if (str_ends_with($email, $domain)) {
+                    $isAllowed = true;
+                    break;
+                }
             }
+
+            if (!$isAllowed) {
+                return redirect()->route('login')->with('error', 'Access denied. Please use an official @nmuc.edu.my or @student.nmuc.edu.my email address.');
+            }
+
+            $fullName = $microsoftUser->getName() ?: explode('@', $email)[0];
 
             $user = User::firstOrCreate(
                 ['email' => $email],
                 [
-                    'name'     => $microsoftUser->getName(),
-                    'password' => bcrypt(Str::random(24)),
-                    'role'     => 'Authentication User',
+                    'nmuc_id'     => 'NMUC-' . strtoupper(Str::random(6)), 
+                    'full_name'   => $fullName,
+                    'password'    => bcrypt(Str::random(24)),
+                    'role'        => 'Authentication User',
+                    'user_status' => 'Active',
                 ]
             );
 

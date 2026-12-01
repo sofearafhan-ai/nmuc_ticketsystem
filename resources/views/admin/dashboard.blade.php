@@ -166,7 +166,6 @@
 
     </div>
 
-    <!-- 4. RECENT UNASSIGNED TICKETS TABLE -->
     <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 space-y-4">
         <div class="flex justify-between items-center border-b pb-3">
             <div>

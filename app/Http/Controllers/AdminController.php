@@ -240,29 +240,42 @@ class AdminController extends Controller
         ));
     }
 
-    public function updateTicket(Request $request, $id)
+    public function updateTicket(Request $request, $id, MicrosoftGraphMailService $graphMail)
     {
         $request->validate([
             'category'      => 'required|string',
             'type'          => 'required|string',
-            'status'        => 'required|in:New,Processing,Pending,Close', 
+            'status'        => 'required|in:New,Processing,Pending,Close',
             'priority'      => 'required|string',
             'location'      => 'required|string',
             'department_id' => 'nullable|exists:departments,department_id',
             'pic'           => 'nullable|exists:users,user_id',
         ]);
 
-        $ticket = Ticket::with(['replies', 'user'])->where('ticket_id', $id)->firstOrFail();
+        $ticket = Ticket::with(['replies', 'user', 'department'])->where('ticket_id', $id)->firstOrFail();
 
         $oldStatus = $ticket->status;
         $newStatus = $request->status;
         $oldPic    = $ticket->pic;
         $newPic    = $request->pic;
 
+        $ticket->update([
+            'category'      => $request->category,
+            'type'          => $request->type,
+            'status'        => $request->status,
+            'priority'      => $request->priority,
+            'location'      => $request->location,
+            'department_id' => $request->department_id,
+            'pic'           => $request->pic,
+        ]);
+
+        $ticket->refresh();
+
         $displayTicketNo = (str_starts_with($ticket->ticket_id, '#') ? '' : '#TC-') . $ticket->ticket_id;
 
         if ($oldPic != $newPic && !empty($newPic)) {
             $assignedUser = User::where('user_id', $newPic)->first();
+
             $picName = $assignedUser ? ($assignedUser->full_name ?? $assignedUser->name) : 'Admin';
 
             TicketReply::create([
@@ -274,9 +287,10 @@ class AdminController extends Controller
             ]);
 
             if ($assignedUser) {
-                $picLink = ($assignedUser->role === 'Super Admin')
-                    ? route('superadmin.tickets.edit', $ticket->ticket_id)
-                    : route('admin.tickets.edit', $ticket->ticket_id);
+                $roleName = strtolower($assignedUser->role ?? $assignedUser->user_role ?? '');
+                $picLink = in_array($roleName, ['super admin', 'superadmin'])
+                    ? route('superadmin.messages.index', ['ticket_id' => $ticket->ticket_id])
+                    : route('admin.messages.index', ['ticket_id' => $ticket->ticket_id]);
 
                 Notification::create([
                     'user_id'              => $assignedUser->user_id,
@@ -284,16 +298,137 @@ class AdminController extends Controller
                     'notification_title'   => 'Ticket Assigned (' . $displayTicketNo . ')',
                     'notification_message' => 'You have been assigned to ticket: ' . $ticket->title,
                     'notification_link'    => $picLink,
+                    'is_read'              => 0,
                 ]);
+
+                $picEmail = trim((string) ($assignedUser->email ?? ''));
+
+                if (!empty($picEmail) && filter_var($picEmail, FILTER_VALIDATE_EMAIL)) {
+                    $ccEmails = array_filter([
+                        Auth::user()->email ?? null,
+                    ]);
+
+                    $departmentName = $ticket->department->department_name ?? 'Information Technology';
+                    $plainIssueDesc = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '<hr>'], "\n", $ticket->description)));
+                    $htmlIssueDesc  = nl2br(e($plainIssueDesc));
+                    $openingDate = !empty($ticket->created_at)
+                        ? \Carbon\Carbon::parse($ticket->created_at)->format('Y-m-d H:i')
+                        : ($ticket->date ?? '-');
+
+                    $statusBg    = '#d1fae5';
+                    $statusColor = '#047857';
+                    if ($ticket->status === 'Processing') {
+                        $statusBg    = '#dbeafe';
+                        $statusColor = '#1d4ed8';
+                    } elseif ($ticket->status === 'Pending') {
+                        $statusBg    = '#fef3c7';
+                        $statusColor = '#b45309';
+                    } elseif (in_array($ticket->status, ['Close', 'Closed'])) {
+                        $statusBg    = '#fee2e2';
+                        $statusColor = '#b91c1c';
+                    }
+
+                    $picEmailBody = "
+                    <div style='font-family: Arial, Helvetica, sans-serif; color: #1e293b; max-width: 640px; margin: 0 auto; line-height: 1.5;'>
+                        <p style='margin-bottom: 16px;'>Greetings <strong>" . e($picName) . "</strong>,</p>
+                        <p style='margin-bottom: 20px;'>Ticket <strong>[{$displayTicketNo}]</strong> (<strong>" . e($ticket->title) . "</strong>) has been assigned to you as <strong>PIC</strong>. Below are the complete ticket details:</p>
+
+                        <div style='border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);'>
+                            <div style='background-color: #f97316; color: #ffffff; padding: 14px 20px; font-weight: bold; font-size: 15px;'>
+                                Ticket Assigned ({$displayTicketNo})
+                            </div>
+
+                            <table style='width: 100%; border-collapse: collapse; font-size: 13px;'>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; width: 35%; background-color: #f8fafc;'>Ticket ID</td>
+                                    <td style='padding: 10px 20px; color: #0f172a; font-weight: bold;'>{$displayTicketNo}</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Opening Date</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>{$openingDate}</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Submitted By</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>" . e($ticket->user_name) . " (" . e($ticket->user_email) . ")</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Assigned PIC</td>
+                                    <td style='padding: 10px 20px; color: #0f172a; font-weight: bold;'>" . e($picName) . "</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Department</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>" . e($departmentName) . "</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Type</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>" . e($ticket->type) . "</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Category</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>" . e($ticket->category) . "</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Priority</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>" . e($ticket->priority) . "</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Location</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>" . e($ticket->location ?? '-') . "</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Status</td>
+                                    <td style='padding: 10px 20px;'>
+                                        <span style='background-color: {$statusBg}; color: {$statusColor}; padding: 3px 10px; border-radius: 999px; font-weight: bold; font-size: 12px;'>" . e($ticket->status) . "</span>
+                                    </td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Title</td>
+                                    <td style='padding: 10px 20px; color: #0f172a; font-weight: bold;'>" . e($ticket->title) . "</td>
+                                </tr>
+                                <tr>
+                                    <td style='padding: 12px 20px; font-weight: bold; color: #475569; background-color: #f8fafc; vertical-align: top;'>Issue Description</td>
+                                    <td style='padding: 12px 20px; color: #334155;'>{$htmlIssueDesc}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div style='margin-top: 20px; padding-top: 14px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #64748b;'>
+                            -----------------------------------------<br>
+                            Please log in to the NMUC Helpdesk portal to manage and reply to this ticket.
+                        </div>
+                    </div>";
+
+                    $rawPath = !empty($ticket->image) ? storage_path('app/public/' . $ticket->image) : null;
+                    $attachmentFullPath = ($rawPath && file_exists($rawPath)) ? $rawPath : null;
+
+                    $graphMail->sendMail(
+                        $picEmail,
+                        "[{$displayTicketNo}] {$ticket->title} - Ticket Assigned",
+                        $picEmailBody,
+                        $attachmentFullPath,
+                        $ccEmails
+                    );
+                }
             }
 
             if ($ticket->user_id && $ticket->user_id != Auth::id()) {
+                $ticketOwner = User::where('user_id', $ticket->user_id)->first();
+                $ownerLink = route('messages.index', ['ticket_id' => $ticket->ticket_id]);
+
+                if ($ticketOwner) {
+                    if ($ticketOwner->role === 'Super Admin') {
+                        $ownerLink = route('superadmin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
+                    } elseif ($ticketOwner->role === 'Admin') {
+                        $ownerLink = route('admin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
+                    }
+                }
+
                 Notification::create([
                     'user_id'              => $ticket->user_id,
                     'notification_type'    => 'pic_assigned',
                     'notification_title'   => 'PIC Assigned on ' . $displayTicketNo,
                     'notification_message' => $picName . ' has taken over your ticket.',
-                    'notification_link'    => route('messages.index', ['ticket_id' => $ticket->ticket_id]),
+                    'notification_link'    => $ownerLink,
                 ]);
             }
         }
@@ -308,25 +443,26 @@ class AdminController extends Controller
             ]);
 
             if ($ticket->user_id && $ticket->user_id != Auth::id()) {
+                $ticketOwner = User::where('user_id', $ticket->user_id)->first();
+                $ownerLink = route('messages.index', ['ticket_id' => $ticket->ticket_id]);
+
+                if ($ticketOwner) {
+                    if ($ticketOwner->role === 'Super Admin') {
+                        $ownerLink = route('superadmin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
+                    } elseif ($ticketOwner->role === 'Admin') {
+                        $ownerLink = route('admin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
+                    }
+                }
+
                 Notification::create([
                     'user_id'              => $ticket->user_id,
                     'notification_type'    => 'status_update',
                     'notification_title'   => 'Ticket ' . $displayTicketNo . ' Status Updated',
                     'notification_message' => 'Your ticket status has been updated to ' . $newStatus . '.',
-                    'notification_link'    => route('messages.index', ['ticket_id' => $ticket->ticket_id]),
+                    'notification_link'    => $ownerLink,
                 ]);
             }
         }
-
-        $ticket->update([
-            'category'      => $request->category,
-            'type'          => $request->type,
-            'status'        => $request->status,
-            'priority'      => $request->priority,
-            'location'      => $request->location,
-            'department_id' => $request->department_id,
-            'pic'           => $request->pic, 
-        ]);
 
         return redirect()->back()->with('success', 'Ticket Information updated successfully!');
     }
@@ -481,12 +617,23 @@ class AdminController extends Controller
         $displayTicketNo = (str_starts_with($ticket->ticket_id, '#') ? '' : '#TC-') . $ticket->ticket_id;
 
         if ($ticket->user_id && $ticket->user_id != ($user->user_id ?? $user->id)) {
+            $ticketOwner = User::where('user_id', $ticket->user_id)->first();
+            $ownerLink = route('messages.index', ['ticket_id' => $ticket->ticket_id]);
+
+            if ($ticketOwner) {
+                if ($ticketOwner->role === 'Super Admin') {
+                    $ownerLink = route('superadmin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
+                } elseif ($ticketOwner->role === 'Admin') {
+                    $ownerLink = route('admin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
+                }
+            }
+
             Notification::create([
                 'user_id'              => $ticket->user_id,
                 'notification_type'    => 'admin_reply',
                 'notification_title'   => 'New Reply on ' . $displayTicketNo,
                 'notification_message' => $senderName . ' replied: ' . Str::limit(strip_tags($request->message), 60),
-                'notification_link'    => route('messages.index', ['ticket_id' => $ticket->ticket_id]),
+                'notification_link'    => $ownerLink,
             ]);
         }
 
@@ -494,28 +641,133 @@ class AdminController extends Controller
             $fullAttachmentPath = $attachmentPath ? storage_path('app/public/' . $attachmentPath) : null;
 
             $superAdminEmails = User::where('role', 'Super Admin')->pluck('email')->toArray();
-            $ccEmails = array_merge($superAdminEmails, [$user->email ?? null]);
+            $ccEmails = array_unique(array_filter(array_merge($superAdminEmails, [$user->email ?? null])));
 
             if (!empty($ticket->pic)) {
                 $picUser = User::where('user_id', $ticket->pic)->first();
-                if ($picUser && !empty($picUser->email)) {
+                if ($picUser && !empty($picUser->email) && !in_array($picUser->email, $ccEmails)) {
                     $ccEmails[] = $picUser->email;
                 }
             }
 
+            $cleanMessage = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $request->message)));
+            $htmlMessage  = nl2br(e($cleanMessage));
+
+            $replyEmailBody = "
+            <div style='font-family: Arial, Helvetica, sans-serif; color: #1e293b; line-height: 1.6;'>
+                <p style='margin: 0 0 12px 0;'>Greetings <strong>" . e($ticket->user_name) . "</strong>,</p>
+                <p style='margin: 0 0 12px 0;'><strong>" . e($senderName) . "</strong> replied to your ticket <strong>[{$displayTicketNo}]</strong>:</p>
+                <p style='margin: 0 0 20px 0; color: #0f172a;'>{$htmlMessage}</p>
+                <p style='margin: 0; font-size: 12px; color: #64748b;'>
+                    -----------------------------------------<br>
+                    Please reply directly to this email to respond to your ticket.
+                </p>
+            </div>";
+
             $graphMail->sendMail(
                 $ticket->user_email,
                 "Re: [{$displayTicketNo}] {$ticket->title}",
-                "Greetings {$ticket->user_name},\n\n" .
-                "{$senderName} replied to your ticket ([{$displayTicketNo}]):\n\n" .
-                "\"{$request->message}\"\n\n" .
-                "---\nPlease reply all to this email to respond to your ticket.",
+                $replyEmailBody,
                 $fullAttachmentPath,
                 $ccEmails
             );
         }
 
         return redirect()->route('admin.messages.index', ['ticket_id' => $ticketId])
+            ->with('success', 'Message sent successfully.');
+    }
+
+    public function myMessages(Request $request)
+    {
+        $user = Auth::user();
+        $currentAdminId = $user->user_id ?? $user->id;
+        $adminDept = $user->department ?? 'IT';
+        $filter = $request->query('status');
+        $sort = $request->query('sort', 'newest');
+
+        $query = Ticket::with(['user', 'replies', 'picAdmin'])
+                       ->where('user_id', $currentAdminId);
+
+        if ($filter == 'Open') {
+            $query->whereIn('status', ['New', 'Processing', 'Pending']);
+        } elseif ($filter == 'Closed') {
+            $query->whereIn('status', ['Close', 'Closed']);
+        }
+
+        if ($sort == 'oldest') {
+            $query->oldest();
+        } else {
+            $query->latest();
+        }
+
+        $conversations = $query->get();
+
+        $selectedId = $request->query('ticket_id');
+        $activeTicket = null;
+
+        if ($selectedId) {
+            $activeTicket = Ticket::with(['user', 'replies', 'picAdmin'])
+                                  ->where('user_id', $currentAdminId)
+                                  ->where('ticket_id', $selectedId)
+                                  ->first();
+        } elseif ($conversations->isNotEmpty()) {
+            $activeTicket = $conversations->first();
+        }
+
+        return view('admin.my-messages.index', compact('adminDept', 'conversations', 'activeTicket'))
+            ->with('tickets', $conversations);
+    }
+
+    public function replyMyMessage(Request $request, $ticketId)
+    {
+        $request->validate([
+            'message'    => 'required|string',
+            'attachment' => 'nullable|file|mimes:jpeg,png,jpg,pdf|max:2048'
+        ]);
+
+        $user = Auth::user();
+        $currentAdminId = $user->user_id ?? $user->id;
+
+        $ticket = Ticket::where('ticket_id', $ticketId)
+                        ->where('user_id', $currentAdminId)
+                        ->firstOrFail();
+
+        $attachmentPath = null;
+        if ($request->hasFile('attachment')) {
+            $attachmentPath = $request->file('attachment')->store('chat_attachments', 'public');
+        }
+
+        $senderName = $user->full_name ?? $user->name ?? 'Admin';
+
+        TicketReply::create([
+            'ticket_id'   => $ticketId,
+            'user_id'     => $currentAdminId,
+            'sender_name' => $senderName,
+            'sender_role' => $user->role ?? 'Admin',
+            'message'     => $request->message,
+            'attachment'  => $attachmentPath,
+        ]);
+
+        $displayTicketNo = (str_starts_with($ticket->ticket_id, '#') ? '' : '#TC-') . $ticket->ticket_id;
+
+        if (!empty($ticket->pic) && $ticket->pic != $currentAdminId) {
+            $picUser = User::where('user_id', $ticket->pic)->first();
+            if ($picUser) {
+                $picLink = ($picUser->role === 'Super Admin')
+                    ? route('superadmin.messages.index', ['ticket_id' => $ticket->ticket_id])
+                    : route('admin.messages.index', ['ticket_id' => $ticket->ticket_id]);
+
+                Notification::create([
+                    'user_id'              => $picUser->user_id,
+                    'notification_type'    => 'user_reply',
+                    'notification_title'   => 'New Reply on ' . $displayTicketNo,
+                    'notification_message' => $senderName . ' replied: ' . Str::limit(strip_tags($request->message), 60),
+                    'notification_link'    => $picLink,
+                ]);
+            }
+        }
+
+        return redirect()->route('admin.my-messages.index', ['ticket_id' => $ticketId])
             ->with('success', 'Message sent successfully.');
     }
 

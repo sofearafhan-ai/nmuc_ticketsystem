@@ -42,6 +42,11 @@ class MicrosoftGraphMailService
         });
     }
 
+    public function getHelpdeskEmail(): string
+    {
+        return $this->helpdeskEmail;
+    }
+
     public function getUnreadMessages(int $limit = 20): array
     {
         $token = $this->getAccessToken();
@@ -49,6 +54,7 @@ class MicrosoftGraphMailService
         $response = Http::withToken($token)
             ->get("https://graph.microsoft.com/v1.0/users/{$this->helpdeskEmail}/mailFolders/inbox/messages", [
                 '$filter'  => 'isRead eq false',
+                '$expand'  => 'attachments',
                 '$top'     => $limit,
                 '$orderby' => 'receivedDateTime asc',
             ]);
@@ -94,7 +100,7 @@ class MicrosoftGraphMailService
         $messagePayload = [
             'subject' => $subject,
             'body'    => [
-                'contentType' => 'Text',
+                'contentType' => 'HTML',
                 'content'     => $bodyText,
             ],
             'toRecipients' => [

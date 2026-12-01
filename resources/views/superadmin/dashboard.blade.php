@@ -137,7 +137,7 @@
                         @endphp
                         <tr class="hover:bg-slate-50/50 transition">
                             <td class="py-2 px-3 font-bold text-slate-900 text-center truncate max-w-xs">{{ $formattedTicketNo }}</td>
-                            <td class="py-2 px-3 font-semibold text-slate-800 text-center">{{ $ticket->title }}</td>
+                            <td class="py-2 px-3 font-semibold text-slate-800">{{ $ticket->title }}</td>
                             <td class="py-2 px-3 text-slate-600 font-semibold text-center">{{ $ticket->user_name ?? ($ticket->user->name ?? 'User') }}</td>
                             <td class="py-2 px-3 text-xs text-slate-700 font-medium text-center">
                                 {{ $ticket->category }}
