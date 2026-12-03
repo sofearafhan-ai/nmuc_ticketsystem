@@ -76,6 +76,29 @@ class MicrosoftGraphMailService
             ]);
     }
 
+    protected function findLatestMessageIdByTicketTag(string $token, string $ticketTag): ?string
+    {
+        $response = Http::withToken($token)
+            ->get("https://graph.microsoft.com/v1.0/users/{$this->helpdeskEmail}/messages", [
+                '$search' => "\"{$ticketTag}\"",
+                '$select' => 'id,subject,receivedDateTime',
+                '$top'    => 10,
+            ]);
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        $messages = $response->json('value') ?? [];
+
+        $matched = collect($messages)
+            ->filter(fn($msg) => str_contains($msg['subject'] ?? '', $ticketTag))
+            ->sortByDesc('receivedDateTime')
+            ->first();
+
+        return $matched['id'] ?? null;
+    }
+
     public function sendMail(
         string $toEmail,
         string $subject,
@@ -85,11 +108,13 @@ class MicrosoftGraphMailService
     ): void {
         $token = $this->getAccessToken();
 
+        $cleanTo = trim($toEmail);
+
         $cleanCc = collect($ccEmails)
             ->map(fn($email) => strtolower(trim((string) $email)))
             ->filter(fn($email) => !empty($email)
                 && filter_var($email, FILTER_VALIDATE_EMAIL)
-                && $email !== strtolower(trim($toEmail))
+                && $email !== strtolower($cleanTo)
                 && $email !== strtolower(trim($this->helpdeskEmail))
             )
             ->unique()
@@ -97,26 +122,77 @@ class MicrosoftGraphMailService
             ->values()
             ->all();
 
+        $toRecipients = [
+            [
+                'emailAddress' => [
+                    'address' => $cleanTo,
+                ],
+            ],
+        ];
+
+        $hasAttachment = ($attachmentPath && file_exists($attachmentPath));
+
+        if (preg_match('/\[(#TC-[^\]]+)\]/i', $subject, $matches)) {
+            $ticketTag = '[' . $matches[1] . ']';
+            $existingMessageId = $this->findLatestMessageIdByTicketTag($token, $ticketTag);
+
+            if ($existingMessageId) {
+                $draftResponse = Http::withToken($token)
+                    ->post("https://graph.microsoft.com/v1.0/users/{$this->helpdeskEmail}/messages/{$existingMessageId}/createReply");
+
+                if ($draftResponse->successful()) {
+                    $draft = $draftResponse->json();
+                    $draftId = $draft['id'];
+
+                    $existingQuotedHtml = $draft['body']['content'] ?? '';
+                    $combinedHtml = $bodyText . '<br>' . $existingQuotedHtml;
+
+                    $updatePayload = [
+                        'toRecipients' => $toRecipients,
+                        'ccRecipients' => $cleanCc,
+                        'body'         => [
+                            'contentType' => 'HTML',
+                            'content'     => $combinedHtml,
+                        ],
+                    ];
+
+                    Http::withToken($token)
+                        ->patch("https://graph.microsoft.com/v1.0/users/{$this->helpdeskEmail}/messages/{$draftId}", $updatePayload);
+
+                    if ($hasAttachment) {
+                        Http::withToken($token)
+                            ->post("https://graph.microsoft.com/v1.0/users/{$this->helpdeskEmail}/messages/{$draftId}/attachments", [
+                                '@odata.type'  => '#microsoft.graph.fileAttachment',
+                                'name'         => basename($attachmentPath),
+                                'contentType'  => mime_content_type($attachmentPath) ?: 'application/octet-stream',
+                                'contentBytes' => base64_encode(file_get_contents($attachmentPath)),
+                            ]);
+                    }
+
+                    $sendReplyResponse = Http::withToken($token)
+                        ->post("https://graph.microsoft.com/v1.0/users/{$this->helpdeskEmail}/messages/{$draftId}/send");
+
+                    if ($sendReplyResponse->successful()) {
+                        return;
+                    }
+                }
+            }
+        }
+
         $messagePayload = [
-            'subject' => $subject,
-            'body'    => [
+            'subject'      => $subject,
+            'body'         => [
                 'contentType' => 'HTML',
                 'content'     => $bodyText,
             ],
-            'toRecipients' => [
-                [
-                    'emailAddress' => [
-                        'address' => trim($toEmail),
-                    ],
-                ],
-            ],
+            'toRecipients' => $toRecipients,
         ];
 
         if (!empty($cleanCc)) {
             $messagePayload['ccRecipients'] = $cleanCc;
         }
 
-        if ($attachmentPath && file_exists($attachmentPath)) {
+        if ($hasAttachment) {
             $messagePayload['attachments'] = [
                 [
                     '@odata.type'  => '#microsoft.graph.fileAttachment',

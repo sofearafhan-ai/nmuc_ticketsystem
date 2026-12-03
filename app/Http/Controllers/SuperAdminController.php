@@ -465,7 +465,7 @@ class SuperAdminController extends Controller
                 <p style='margin: 0 0 20px 0; color: #0f172a;'>{$htmlMessage}</p>
                 <p style='margin: 0; font-size: 12px; color: #64748b;'>
                     -----------------------------------------<br>
-                    Please reply directly to this email or through system to respond to your ticket.
+                    Please reply directly to this email or through system to respond to the ticket.
                 </p>
             </div>";
 
@@ -512,9 +512,10 @@ class SuperAdminController extends Controller
 
     public function ticketsUpdate(Request $request, $id, MicrosoftGraphMailService $graphMail)
     {
-        $ticket = Ticket::where('ticket_id', $id)->firstOrFail();
+        $ticket = Ticket::with(['user', 'department'])->where('ticket_id', $id)->firstOrFail();
 
         $oldStatus = $ticket->status;
+        $newStatus = $request->status;
         $oldPic    = $ticket->pic;
 
         $ticket->update([
@@ -526,6 +527,8 @@ class SuperAdminController extends Controller
             'department_id' => $request->department_id,
             'pic'           => $request->pic,
         ]);
+
+        $ticket->refresh();
 
         $displayTicketNo = str_starts_with($ticket->ticket_id, '#') ? $ticket->ticket_id : '#TC-' . $ticket->ticket_id;
 
@@ -557,9 +560,17 @@ class SuperAdminController extends Controller
                 ]);
 
                 if (!empty($picUser->email)) {
-                    $ccEmails = array_filter([
-                        Auth::user()->email ?? null,
-                    ]);
+                    $superAdminEmails = User::where('role', 'Super Admin')->pluck('email')->toArray();
+
+                    $ccEmails = array_unique(array_filter(array_merge(
+                        $superAdminEmails,
+                        [
+                            Auth::user()->email ?? null,
+                            $ticket->user_email ?? null,
+                        ]
+                    )));
+
+                    $ccEmails = array_values(array_diff($ccEmails, [$picUser->email]));
 
                     $departmentName  = $ticket->department->department_name ?? 'Information Technology';
                     $plainIssueDesc  = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '<hr>'], "\n", $ticket->description)));
@@ -647,51 +658,31 @@ class SuperAdminController extends Controller
 
                         <div style='margin-top: 20px; padding-top: 14px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #64748b;'>
                             -----------------------------------------<br>
-                            Please reply all to this email to communicate directly with the user. Your reply will automatically sync to the helpdesk system.
+                            Please reply directly to this email or through system to respond to the ticket.
                         </div>
                     </div>";
 
-                    $attachmentFullPath = !empty($ticket->image) ? storage_path('app/public/' . $ticket->image) : null;
+                    $rawPath = !empty($ticket->image) ? storage_path('app/public/' . $ticket->image) : null;
+                    $attachmentFullPath = ($rawPath && file_exists($rawPath)) ? $rawPath : null;
 
                     $graphMail->sendMail(
                         $picUser->email,
-                        "Re: [{$displayTicketNo}] {$ticket->title} - Ticket Assigned",
+                        "Re: [{$displayTicketNo}] {$ticket->title}",
                         $picEmailBody,
                         $attachmentFullPath,
                         $ccEmails
                     );
                 }
             }
-
-            if ($ticket->user_id && $ticket->user_id != Auth::id()) {
-                $ticketOwner = User::where('user_id', $ticket->user_id)->first();
-                $ownerLink = route('messages.index', ['ticket_id' => $ticket->ticket_id]);
-
-                if ($ticketOwner) {
-                    if ($ticketOwner->role === 'Super Admin') {
-                        $ownerLink = route('superadmin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
-                    } elseif ($ticketOwner->role === 'Admin') {
-                        $ownerLink = route('admin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
-                    }
-                }
-
-                Notification::create([
-                    'user_id'              => $ticket->user_id,
-                    'notification_type'    => 'pic_assigned',
-                    'notification_title'   => 'PIC Assigned on (' . $displayTicketNo . ')',
-                    'notification_message' => $picName . ' has taken over your ticket.',
-                    'notification_link'    => $ownerLink,
-                ]);
-            }
         }
 
-        if ($request->filled('status') && $oldStatus != $request->status) {
+        if ($request->filled('status') && $oldStatus != $newStatus) {
             TicketReply::create([
                 'ticket_id'   => $ticket->ticket_id,
                 'user_id'     => Auth::id(),
                 'sender_name' => Auth::user()->full_name ?? 'Super Admin',
                 'sender_role' => Auth::user()->role ?? 'Super Admin',
-                'message'     => 'STATUS_CHANGE:' . $request->status,
+                'message'     => 'STATUS_CHANGE:' . $newStatus,
             ]);
 
             if ($ticket->user_id && $ticket->user_id != Auth::id()) {
@@ -710,9 +701,74 @@ class SuperAdminController extends Controller
                     'user_id'              => $ticket->user_id,
                     'notification_type'    => 'status_update',
                     'notification_title'   => 'Ticket ' . $displayTicketNo . ' Status Updated',
-                    'notification_message' => 'Your ticket status has been updated to ' . $request->status . '.',
+                    'notification_message' => 'Your ticket status has been updated to ' . $newStatus . '.',
                     'notification_link'    => $ownerLink,
                 ]);
+            }
+
+            if (in_array($newStatus, ['Close', 'Closed']) && !in_array($oldStatus, ['Close', 'Closed'])) {
+                $recipientEmail = trim((string) ($ticket->user_email ?? $ticket->user->email ?? ''));
+                $recipientName  = $ticket->user_name ?? $ticket->user->full_name ?? $ticket->user->name ?? 'User';
+                $closedByName   = Auth::user()->full_name ?? Auth::user()->name ?? 'Helpdesk Support';
+                $closedAt       = now()->format('d M Y, h:i A');
+
+                if (!empty($recipientEmail) && filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+                    $superAdminEmails = User::where('role', 'Super Admin')->pluck('email')->toArray();
+                    $ccEmails = array_values(array_diff(
+                        array_unique(array_filter(array_merge($superAdminEmails, [Auth::user()->email ?? null]))),
+                        [strtolower($recipientEmail)]
+                    ));
+
+                    $closedEmailBody = "
+                    <div style='font-family: Arial, Helvetica, sans-serif; color: #1e293b; max-width: 640px; margin: 0 auto; line-height: 1.5;'>
+                        <p style='margin-bottom: 16px;'>Greetings <strong>" . e($recipientName) . "</strong>,</p>
+                        <p style='margin-bottom: 20px;'>Your support ticket in <strong>NMUC Helpdesk</strong> has been marked as <strong>Closed</strong>.</p>
+
+                        <div style='border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);'>
+                            <div style='background-color: #ef4444; color: #ffffff; padding: 14px 20px; font-weight: bold; font-size: 15px;'>
+                                Ticket Closed ({$displayTicketNo})
+                            </div>
+
+                            <table style='width: 100%; border-collapse: collapse; font-size: 13px;'>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; width: 35%; background-color: #f8fafc;'>Ticket ID</td>
+                                    <td style='padding: 10px 20px; color: #0f172a; font-weight: bold;'>{$displayTicketNo}</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Title</td>
+                                    <td style='padding: 10px 20px; color: #0f172a; font-weight: bold;'>" . e($ticket->title) . "</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Status</td>
+                                    <td style='padding: 10px 20px;'>
+                                        <span style='background-color: #fee2e2; color: #b91c1c; padding: 3px 10px; border-radius: 999px; font-weight: bold; font-size: 12px;'>" . e($newStatus) . "</span>
+                                    </td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Closed By</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>" . e($closedByName) . "</td>
+                                </tr>
+                                <tr>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Closed Date</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>{$closedAt}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div style='margin-top: 20px; padding-top: 14px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #64748b;'>
+                            -----------------------------------------<br>
+                            If you still require further assistance regarding this matter, please submit a new ticket in NMUC Helpdesk via Email or system.
+                        </div>
+                    </div>";
+
+                    $graphMail->sendMail(
+                        $recipientEmail,
+                        "Re: [{$displayTicketNo}] {$ticket->title}",
+                        $closedEmailBody,
+                        null,
+                        $ccEmails
+                    );
+                }
             }
         }
 

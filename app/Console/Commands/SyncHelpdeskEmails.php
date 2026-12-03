@@ -33,6 +33,11 @@ class SyncHelpdeskEmails extends Command
                 continue;
             }
 
+            if (Str::contains($senderEmail, ['noreply', 'no-reply', 'postmaster', 'mailer-daemon', 'microsoftexchange'])) {
+                $graphMail->markAsRead($messageId);
+                continue;
+            }
+
             $cleanBody = $this->extractLatestReply($rawBody);
 
             if (preg_match('/\[#?TC-([A-Za-z0-9\-]+)\]/i', $subject, $matches)) {
@@ -45,35 +50,71 @@ class SyncHelpdeskEmails extends Command
                 if ($ticket) {
                     $attachmentPath = $this->saveFirstAttachment($msg['attachments'] ?? [], 'chat_attachments');
 
+                    if (empty($cleanBody) && empty($attachmentPath)) {
+                        $graphMail->markAsRead($messageId);
+                        continue;
+                    }
+
                     $senderUser = User::where('email', $senderEmail)->first();
                     $isTicketOwner = ($senderEmail === strtolower(trim($ticket->user_email ?? '')))
-                        || ($senderUser && ($senderUser->user_id ?? $senderUser->id) == $ticket->user_id);
+                        || ($senderUser && $senderUser->user_id == $ticket->user_id);
 
-                    $replyUserId = $isTicketOwner
-                        ? $ticket->user_id
-                        : ($senderUser ? ($senderUser->user_id ?? $senderUser->id) : $ticket->user_id);
+                    $replyUserId = $senderUser
+                        ? $senderUser->user_id
+                        : ($isTicketOwner ? $ticket->user_id : null);
 
-                    $replyRole = $isTicketOwner
+                    $replyRole = $senderUser
                         ? ($senderUser->role ?? 'Guest')
-                        : ($senderUser->role ?? 'Guest');
+                        : 'Guest';
+
+                    $displaySenderName = $senderUser
+                        ? ($senderUser->full_name ?? $senderUser->name ?? $senderName)
+                        : $senderName;
 
                     TicketReply::create([
                         'ticket_id'   => $ticket->ticket_id,
                         'user_id'     => $replyUserId,
-                        'sender_name' => $senderName,
+                        'sender_name' => $displaySenderName,
                         'sender_role' => $replyRole,
-                        'message'     => nl2br(e($cleanBody)),
+                        'message'     => !empty($cleanBody) ? nl2br(e($cleanBody)) : '(Attachment)',
                         'attachment'  => $attachmentPath,
                     ]);
 
-                    $this->notifyAdmins($ticket, $senderName, $cleanBody, true);
+                    $isStaffReply = $senderUser && in_array($senderUser->role, ['Admin', 'Super Admin']) && !$isTicketOwner;
+
+                    if ($isStaffReply) {
+                        if (!empty($ticket->user_id)) {
+                            $ticketOwner = User::where('user_id', $ticket->user_id)->first();
+                            $ownerLink = route('messages.index', ['ticket_id' => $ticket->ticket_id]);
+
+                            if ($ticketOwner) {
+                                if ($ticketOwner->role === 'Super Admin') {
+                                    $ownerLink = route('superadmin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
+                                } elseif ($ticketOwner->role === 'Admin') {
+                                    $ownerLink = route('admin.my-messages.index', ['ticket_id' => $ticket->ticket_id]);
+                                }
+                            }
+
+                            $displayTicketNo = str_starts_with($ticket->ticket_id, '#') ? $ticket->ticket_id : '#TC-' . $ticket->ticket_id;
+
+                            Notification::create([
+                                'user_id'              => $ticket->user_id,
+                                'notification_type'    => 'admin_reply',
+                                'notification_title'   => "New Reply on {$displayTicketNo}",
+                                'notification_message' => "{$displaySenderName} replied: " . Str::limit($cleanBody, 60),
+                                'notification_link'    => $ownerLink,
+                            ]);
+                        }
+                    } else {
+                        $this->notifyAdmins($ticket, $displaySenderName, $cleanBody, true);
+                    }
                 }
             } else {
                 $ticketAttachment = $this->saveFirstAttachment($msg['attachments'] ?? [], 'tickets');
                 $existingUser = User::where('email', $senderEmail)->first();
 
                 $ticket = Ticket::create([
-                    'user_id'       => $existingUser ? ($existingUser->user_id ?? $existingUser->id) : null,
+                    'user_id'       => $existingUser ? $existingUser->user_id : null,
                     'user_name'     => $existingUser ? ($existingUser->full_name ?? $senderName) : $senderName,
                     'user_email'    => $senderEmail,
                     'title'         => $subject,
@@ -171,7 +212,13 @@ class SyncHelpdeskEmails extends Command
 
     private function extractLatestReply(string $htmlContent): string
     {
-        $text = strip_tags(str_ireplace(['<br>', '<br/>', '<br />', '</p>', '</div>', '</tr>'], "\n", $htmlContent));
+        $htmlContent = preg_replace('/<(style|head)\b[^>]*>.*?<\/\1>/is', '', $htmlContent);
+
+        $text = strip_tags(str_ireplace(
+            ['<br>', '<br/>', '<br />', '</p>', '</div>', '</tr>', '<hr>', '<hr/>', '<hr />'],
+            "\n",
+            $htmlContent
+        ));
         $text = html_entity_decode($text, ENT_QUOTES, 'UTF-8');
 
         $cutMarkers = [
@@ -184,14 +231,15 @@ class SyncHelpdeskEmails extends Command
         ];
 
         foreach ($cutMarkers as $marker) {
-            $pos = strpos($text, $marker);
+            $pos = stripos($text, $marker);
             if ($pos !== false) {
                 $text = substr($text, 0, $pos);
             }
         }
 
+        $text = preg_replace('/\bFrom:\s*Helpdesk.*$/is', '', $text);
+        $text = preg_replace('/(?:\r?\n|\s*)From:\s*[^\r\n]+(?:\r?\nSent:|\r?\nDate:|\r?\nTo:).*$/is', '', $text);
         $text = preg_replace('/\r?\nOn\s.+wrote:.*$/is', '', $text);
-        $text = preg_replace('/\r?\nFrom:\s.+$/is', '', $text);
 
         return trim($text);
     }
@@ -244,7 +292,7 @@ class SyncHelpdeskEmails extends Command
                 : route('admin.tickets.edit', $ticket->ticket_id);
 
             Notification::create([
-                'user_id'              => $admin->user_id ?? $admin->id,
+                'user_id'              => $admin->user_id,
                 'notification_type'    => 'new_ticket',
                 'notification_title'   => $isReply ? "Email Reply on {$displayTicketNo}" : "New Email Ticket {$displayTicketNo}",
                 'notification_message' => "{$senderName}: " . Str::limit($previewText, 60),

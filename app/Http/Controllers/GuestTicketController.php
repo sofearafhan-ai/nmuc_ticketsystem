@@ -27,8 +27,8 @@ class GuestTicketController extends Controller
             'user_email'  => 'required|email|max:255',
             'nmuc_email'  => ['required', 'email', 'max:255', function ($attribute, $value, $fail) {
                     $email = strtolower(trim($value));
-                    if (!str_ends_with($email, '@nmuc.edu.my')) {
-                        $fail('Please enter a valid NMUC email address (@nmuc.edu.my). ');
+                    if (!Str::endsWith($email, ['@nmuc.edu.my', '@student.nmuc.edu.my'])) {
+                        $fail('Please enter a valid NMUC email address (@nmuc.edu.my or @student.nmuc.edu.my).');
                     }
                 },
             ],
@@ -114,8 +114,10 @@ class GuestTicketController extends Controller
             ]);
         }
 
-        $fullAttachmentPath = $imageName ? storage_path('app/public/' . $imageName) : null;
-        $superAdminEmails = User::where('role', 'Super Admin')->pluck('email')->toArray();
+        $rawPath            = $imageName ? storage_path('app/public/' . $imageName) : null;
+        $fullAttachmentPath = ($rawPath && file_exists($rawPath)) ? $rawPath : null;
+        $superAdminEmails   = User::where('role', 'Super Admin')->pluck('email')->toArray();
+        $ccEmails           = array_values(array_diff(array_unique(array_filter($superAdminEmails)), [strtolower(trim($request->user_email))]));
 
         $plainDescription = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $request->description)));
         $htmlDescription  = nl2br(e($plainDescription));
@@ -200,7 +202,7 @@ class GuestTicketController extends Controller
             "[{$displayTicketNo}] {$request->title}",
             $emailBody,
             $fullAttachmentPath,
-            $superAdminEmails
+            $ccEmails
         );
 
         return redirect()->back()->with('success', "Your password reset ticket ({$displayTicketNo}) has been submitted successfully to IT Department.");

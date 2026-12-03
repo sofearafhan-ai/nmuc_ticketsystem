@@ -148,7 +148,7 @@
 
                 <div> 
                     <label class="block text-xs font-semibold text-slate-500 mb-1">NMUC Email <span class="text-red-500">*</span></label>
-                    <input type="email" name="nmuc_email" required value="{{ old('nmuc_email') }}" placeholder="name@nmuc.edu.my"
+                    <input type="email" name="nmuc_email" required value="{{ old('nmuc_email') }}" placeholder="name@nmuc.edu.my / name@student.nmuc.edu.my"
                         class="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-700 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none">
                 </div>
 

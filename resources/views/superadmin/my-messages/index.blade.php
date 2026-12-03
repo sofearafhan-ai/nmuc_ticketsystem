@@ -498,6 +498,24 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
     }
+
+    function syncHelpdeskEmails() {
+        fetch("{{ route('helpdesk.sync.ajax') }}", {
+            method: "POST",
+            headers: {
+                "X-CSRF-TOKEN": "{{ csrf_token() }}",
+                "Accept": "application/json"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log('Email sync status:', data.status);
+        })
+        .catch(error => console.error('Sync error:', error));
+    }
+
+    syncHelpdeskEmails();
+    setInterval(syncHelpdeskEmails, 30000);
 });
 </script>
 @endsection

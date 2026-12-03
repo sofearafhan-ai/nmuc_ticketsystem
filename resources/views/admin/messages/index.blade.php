@@ -87,7 +87,7 @@
                         $ticketTitle = $conv->title ?? $conv->subject ?? 'Ticket';
                         $ticketStatus = $conv->status ?? 'New';
                         
-                        $formattedNo = '#TC-' . $convId;
+                        $formattedNo = (str_starts_with($convId, '#') ? '' : '#TC-') . $convId;
 
                         if (!empty($conv->created_at)) {
                             $formattedTime = is_string($conv->created_at) 
@@ -166,7 +166,7 @@
                     $activeUserName = $activeTicket->user_name ?? $activeTicket->user->name ?? 'User';
                     $ticketMainAttachment = $activeTicket->image ?? $activeTicket->image_path ?? null;
 
-                    $activeDisplayNo = '#TC-' . $activeId;
+                    $activeDisplayNo = (str_starts_with($activeId, '#') ? '' : '#TC-') . $activeId;
                     $isTicketClosed = in_array($activeTicket->status ?? '', ['Close', 'Closed']);
                 @endphp
 
@@ -229,7 +229,7 @@
                             @if(!empty($ticketMainAttachment) && $ticketMainAttachment !== 'no-image.png')
                                 @php
                                     $mainExt = strtolower(pathinfo($ticketMainAttachment, PATHINFO_EXTENSION));
-                                    $isMainImg = in_array($mainExt, ['jpg', 'jpeg', 'png', 'pdf']);
+                                    $isMainImg = in_array($mainExt, ['jpg', 'jpeg', 'png']);
                                 @endphp
                                 <div class="mt-2 pt-2 border-t border-slate-200/60">
                                     @if($isMainImg)
@@ -262,11 +262,20 @@
                     @if(isset($activeTicket->replies) && $activeTicket->replies->count() > 0)
                         @foreach($activeTicket->replies as $reply)
                             @php
-                                $replyName = $reply->sender_name ?? $reply->user_name ?? ($reply->user->name ?? 'User');
-                                $isAdmin = ($reply->sender_role ?? '') == 'Admin' || str_contains(strtolower($replyName), 'admin') || ($reply->user_id ?? null) == Auth::id();
-                                
-                                $isSystemStatus = str_starts_with($reply->message, 'STATUS_CHANGE:');
-                                $isSystemPic    = str_starts_with($reply->message, 'PIC_CHANGE:');
+                                $replyName  = $reply->sender_name ?? $reply->user_name ?? ($reply->user->name ?? 'User');
+                                $senderRole = $reply->sender_role ?? '';
+
+                                $isTicketOwner = in_array($senderRole, ['Guest', 'Authentication User', 'User'])
+                                    || (($reply->user_id ?? null) == ($activeTicket->user_id ?? -1) && !in_array($senderRole, ['Admin', 'Super Admin']));
+
+                                $isAdmin = !$isTicketOwner && (
+                                    in_array($senderRole, ['Admin', 'Super Admin'])
+                                    || str_contains(strtolower($replyName), 'admin')
+                                    || (($reply->user_id ?? null) == Auth::id())
+                                );
+
+                                $isSystemStatus = str_starts_with(trim($reply->message), 'STATUS_CHANGE:');
+                                $isSystemPic    = str_starts_with(trim($reply->message), 'PIC_CHANGE:');
 
                                 $attachment = $reply->attachment ?? null;
                                 $ext = $attachment ? strtolower(pathinfo($attachment, PATHINFO_EXTENSION)) : '';
@@ -275,7 +284,7 @@
 
                             @if($isSystemPic)
                                 @php
-                                    $picAssignedName = str_replace('PIC_CHANGE:', '', $reply->message);
+                                    $picAssignedName = trim(str_replace('PIC_CHANGE:', '', $reply->message));
                                 @endphp
                                 <div class="flex items-center justify-center gap-2 py-2 my-2 text-xs text-slate-400 font-medium">
                                     <div class="w-6 h-6 rounded-full bg-slate-600 text-white flex items-center justify-center text-[9px] shrink-0 shadow-2xs">
@@ -286,7 +295,7 @@
 
                             @elseif($isSystemStatus)
                                 @php
-                                    $statusValue = str_replace('STATUS_CHANGE:', '', $reply->message);
+                                    $statusValue = trim(str_replace('STATUS_CHANGE:', '', $reply->message));
                                     $statusClasses = [
                                         'New'        => 'bg-emerald-100 text-emerald-700',
                                         'Processing' => 'bg-blue-100 text-blue-700',
@@ -322,6 +331,11 @@
                                                     <a href="{{ asset('storage/' . $attachment) }}" target="_blank" class="block group">
                                                         <img src="{{ asset('storage/' . $attachment) }}" alt="Attachment" class="max-w-xs max-h-56 rounded-xl border border-blue-200 object-cover shadow-2xs group-hover:opacity-90 transition">
                                                     </a>
+                                                @elseif($ext === 'pdf')
+                                                    <a href="{{ asset('storage/' . $attachment) }}" target="_blank" class="inline-flex items-center gap-2.5 px-3 py-2 bg-white hover:bg-red-50 border border-blue-200 rounded-xl text-xs font-bold text-slate-700 transition shadow-2xs">
+                                                        <i class="fa-solid fa-file-pdf text-red-500 text-lg"></i>
+                                                        <span class="truncate max-w-[180px]">{{ basename($attachment) }}</span>
+                                                    </a>
                                                 @else
                                                     <a href="{{ asset('storage/' . $attachment) }}" target="_blank" class="text-xs text-blue-600 hover:underline flex items-center gap-1.5">
                                                         <i class="fa-solid fa-paperclip"></i> Download File
@@ -330,7 +344,7 @@
                                             </div>
                                         @endif
 
-                                        <div class="text-[10px] text-slate-400 font-medium pt-1">
+                                        <div class="text-[10px] text-slate-400 font-medium pt-1 text-right">
                                             {{ $reply->created_at ? \Carbon\Carbon::parse($reply->created_at)->format('d M Y, h:i A') : '' }}
                                         </div>
                                     </div>
@@ -359,6 +373,11 @@
                                                 @if($isImage)
                                                     <a href="{{ asset('storage/' . $attachment) }}" target="_blank" class="block group">
                                                         <img src="{{ asset('storage/' . $attachment) }}" alt="Attachment" class="max-w-xs max-h-56 rounded-xl border border-slate-200 object-cover shadow-2xs group-hover:opacity-90 transition">
+                                                    </a>
+                                                @elseif($ext === 'pdf')
+                                                    <a href="{{ asset('storage/' . $attachment) }}" target="_blank" class="inline-flex items-center gap-2.5 px-3 py-2 bg-white hover:bg-red-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 transition shadow-2xs">
+                                                        <i class="fa-solid fa-file-pdf text-red-500 text-lg"></i>
+                                                        <span class="truncate max-w-[180px]">{{ basename($attachment) }}</span>
                                                     </a>
                                                 @else
                                                     <a href="{{ asset('storage/' . $attachment) }}" target="_blank" class="text-xs text-sky-600 hover:underline flex items-center gap-1.5">
@@ -498,6 +517,24 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
     }
+
+    function syncHelpdeskEmails() {
+        fetch("{{ route('helpdesk.sync.ajax') }}", {
+            method: "POST",
+            headers: {
+                "X-CSRF-TOKEN": "{{ csrf_token() }}",
+                "Accept": "application/json"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log('Email sync status:', data.status);
+        })
+        .catch(error => console.error('Sync error:', error));
+    }
+
+    syncHelpdeskEmails();
+    setInterval(syncHelpdeskEmails, 30000);
 });
 </script>
 @endsection

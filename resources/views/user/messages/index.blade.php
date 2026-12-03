@@ -302,8 +302,14 @@
                         @foreach($activeTicket->replies as $reply)
                             @php
                                 $replyName = $reply->sender_name ?? $reply->user_name ?? ($reply->user->name ?? 'User');
-                                $isAdmin = ($reply->sender_role ?? '') == 'Admin' || ($reply->sender_role ?? '') == 'Super Admin' || str_contains(strtolower($replyName), 'admin') || (($reply->user_id ?? null) != Auth::id());
-                                
+                                $senderRole = $reply->sender_role ?? '';
+
+                                $isOwnerReply = (($reply->user_id ?? null) == Auth::id())
+                                    || (in_array($senderRole, ['Guest', 'Authentication User', 'User']) && !str_contains(strtolower($replyName), 'admin'));
+
+                                $isAdmin = in_array($senderRole, ['Admin', 'Super Admin'])
+                                    || (!$isOwnerReply && str_contains(strtolower($replyName), 'admin'));
+
                                 $isSystemStatus = str_starts_with(trim($reply->message), 'STATUS_CHANGE:');
                                 $isSystemPic    = str_starts_with(trim($reply->message), 'PIC_CHANGE:');
 
@@ -476,46 +482,44 @@
                         <form action="{{ route('messages.reply', $activeId) }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-2">
                             @csrf
 
-                            <div id="filePreviewContainer" class="hidden items-center justify-between bg-orange-50 px-3 py-1.5 rounded-lg border border-orange-200 text-xs text-orange-700">
-                                <span class="truncate flex items-center gap-1.5">
-                                    <i id="attachmentTypeIcon" class="fa-solid fa-image text-orange-500"></i>
-                                    <span id="fileNameDisplay">Selected file</span>
-                                </span>
-                                <button type="button" id="removeFileBtn" class="text-orange-500 hover:text-red-500 ml-2 font-bold">&times;</button>
+                            <div id="filePreviewContainer" class="hidden items-center justify-between bg-orange-50/80 px-3 py-2 rounded-xl border border-orange-200 text-xs text-orange-800">
+                                <div class="flex items-center gap-2 truncate pr-2">
+                                    <i id="attachmentTypeIcon" class="fa-solid fa-file text-orange-500"></i>
+                                    <span id="fileNameDisplay" class="font-semibold truncate">Selected file</span>
+                                </div>
+                                <button type="button" id="removeFileBtn" class="px-2 py-0.5 bg-red-100 hover:bg-red-200 text-red-600 rounded-lg text-xs font-bold transition cursor-pointer">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
                             </div>
 
                             <div class="flex items-center gap-2">
-                                <label class="p-2 md:p-2.5 text-slate-400 hover:text-orange-500 hover:bg-slate-100 rounded-xl transition cursor-pointer shrink-0" title="Attach image or PDF">
-                                    <i class="fa-solid fa-paperclip text-base md:text-lg"></i>
+                                <label for="attachmentInput" class="p-2.5 text-slate-500 hover:text-orange-500 hover:bg-slate-100 rounded-xl cursor-pointer transition shrink-0" title="Attach JPG, PNG, or PDF">
+                                    <i class="fa-solid fa-paperclip text-base"></i>
                                     <input type="file" id="attachmentInput" name="attachment" accept=".jpg,.jpeg,.png,.pdf" class="hidden">
                                 </label>
 
-                                <input type="text" name="message" required placeholder="Type a message..." 
-                                       class="flex-1 bg-slate-100 border border-transparent focus:border-orange-500 focus:bg-white rounded-xl px-4 py-2.5 text-xs md:text-sm text-slate-800 outline-none transition">
+                                <input type="text" name="message" required placeholder="Type your reply here..." autocomplete="off"
+                                    class="flex-1 bg-slate-100/80 border border-transparent focus:border-orange-500 focus:bg-white rounded-xl px-4 py-2.5 text-xs md:text-sm text-slate-800 placeholder-slate-400 outline-none transition">
 
-                                <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-md flex items-center gap-2 cursor-pointer shrink-0">
+                                <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-4 md:px-5 py-2.5 rounded-xl text-xs md:text-sm transition flex items-center gap-1.5 shadow-xs shrink-0 cursor-pointer">
                                     <span>Send</span>
-                                    <i class="fa-solid fa-paper-plane text-[10px] md:text-[11px]"></i>
+                                    <i class="fa-solid fa-paper-plane text-xs"></i>
                                 </button>
                             </div>
                         </form>
                     @endif
                 </div>
-
             @else
-                <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
-                    <div class="w-16 h-16 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center text-2xl mb-3 shadow-inner">
-                        <i class="fa-solid fa-comments"></i>
+                <div class="flex-1 flex flex-col items-center justify-center text-slate-400 p-8 text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-3">
+                        <i class="fa-regular fa-comments"></i>
                     </div>
-                    <h3 class="text-base font-bold text-slate-800 mb-1">Select a Support Ticket</h3>
-                    <p class="text-xs text-slate-500 max-w-xs">Choose a ticket from the list to communicate with the support team.</p>
+                    <h4 class="text-sm font-bold text-slate-700">No Ticket Selected</h4>
+                    <p class="text-xs text-slate-400 mt-1 max-w-xs">Select a ticket from the left list to view messages and reply.</p>
                 </div>
             @endif
-
         </div>
-
     </div>
-
 </div>
 
 <script>
@@ -580,6 +584,24 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
     }
+
+    function syncHelpdeskEmails() {
+        fetch("{{ route('helpdesk.sync.ajax') }}", {
+            method: "POST",
+            headers: {
+                "X-CSRF-TOKEN": "{{ csrf_token() }}",
+                "Accept": "application/json"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log('Email sync status:', data.status);
+        })
+        .catch(error => console.error('Sync error:', error));
+    }
+
+    syncHelpdeskEmails();
+    setInterval(syncHelpdeskEmails, 30000);
 });
 </script>
 @endsection

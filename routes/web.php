@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UserController;
@@ -15,6 +17,18 @@ Route::get('/auth/microsoft/callback', [MicrosoftAuthController::class, 'handleM
 
 Route::get('/guest/tickets/create', [GuestTicketController::class, 'create'])->name('guest.tickets.create');
 Route::post('/guest/tickets', [GuestTicketController::class, 'store'])->name('guest.tickets.store');
+
+Route::post('/helpdesk/sync-emails-ajax', function () {
+    if (Cache::add('helpdesk_email_sync_lock', true, 15)) {
+        try {
+            Artisan::call('helpdesk:sync-emails');
+        } finally {
+            Cache::forget('helpdesk_email_sync_lock');
+        }
+    }
+
+    return response()->json(['status' => 'synced']);
+})->middleware('auth')->name('helpdesk.sync.ajax');
 
 Route::middleware(['guest'])->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');

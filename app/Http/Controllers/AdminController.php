@@ -32,7 +32,6 @@ class AdminController extends Controller
         return Excel::download(new InventoryExport($request), $fileName);
     }
 
-    // 1. DASHBOARD ADMIN
     public function dashboard()
     {
         $user = Auth::user();
@@ -103,7 +102,6 @@ class AdminController extends Controller
             $ticketsMonthly[] = $ticketCount > 0 ? $ticketCount : null;
         }
 
-        // D. RECENT TICKETS
         $unassignedQuery = Ticket::query()->where(function($q) {
             $q->whereNull('pic')->orWhere('pic', '');
         });
@@ -126,7 +124,6 @@ class AdminController extends Controller
         ));
     }
 
-    // 2. ADMIN TICKET LIST 
     public function tickets(Request $request)
     {
         $user = Auth::user();
@@ -193,7 +190,6 @@ class AdminController extends Controller
             ->with('success', 'Ticket successfully deleted!');
     }
 
-    // CREATE TICKET 
     public function createTicket()
     {
         $user = Auth::user();
@@ -304,9 +300,17 @@ class AdminController extends Controller
                 $picEmail = trim((string) ($assignedUser->email ?? ''));
 
                 if (!empty($picEmail) && filter_var($picEmail, FILTER_VALIDATE_EMAIL)) {
-                    $ccEmails = array_filter([
-                        Auth::user()->email ?? null,
-                    ]);
+                    $superAdminEmails = User::where('role', 'Super Admin')->pluck('email')->toArray();
+
+                    $ccEmails = array_unique(array_filter(array_merge(
+                        $superAdminEmails,
+                        [
+                            Auth::user()->email ?? null,
+                            $ticket->user_email ?? null,
+                        ]
+                    )));
+
+                    $ccEmails = array_values(array_diff($ccEmails, [$picEmail]));
 
                     $departmentName = $ticket->department->department_name ?? 'Information Technology';
                     $plainIssueDesc = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '<hr>'], "\n", $ticket->description)));
@@ -394,7 +398,7 @@ class AdminController extends Controller
 
                         <div style='margin-top: 20px; padding-top: 14px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #64748b;'>
                             -----------------------------------------<br>
-                            Please log in to the NMUC Helpdesk portal to manage and reply to this ticket.
+                            Please reply all to this email to communicate directly with the user. Your reply will automatically sync to the helpdesk system.
                         </div>
                     </div>";
 
@@ -403,7 +407,7 @@ class AdminController extends Controller
 
                     $graphMail->sendMail(
                         $picEmail,
-                        "[{$displayTicketNo}] {$ticket->title} - Ticket Assigned",
+                        "Re: [{$displayTicketNo}] {$ticket->title}",
                         $picEmailBody,
                         $attachmentFullPath,
                         $ccEmails
@@ -461,6 +465,71 @@ class AdminController extends Controller
                     'notification_message' => 'Your ticket status has been updated to ' . $newStatus . '.',
                     'notification_link'    => $ownerLink,
                 ]);
+            }
+
+            if (in_array($newStatus, ['Close', 'Closed']) && !in_array($oldStatus, ['Close', 'Closed'])) {
+                $recipientEmail = trim((string) ($ticket->user_email ?? $ticket->user->email ?? ''));
+                $recipientName  = $ticket->user_name ?? $ticket->user->full_name ?? $ticket->user->name ?? 'User';
+                $closedByName   = Auth::user()->full_name ?? Auth::user()->name ?? 'Helpdesk Support';
+                $closedAt       = now()->format('d M Y, h:i A');
+
+                if (!empty($recipientEmail) && filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+                    $superAdminEmails = User::where('role', 'Super Admin')->pluck('email')->toArray();
+                    $ccEmails = array_values(array_diff(
+                        array_unique(array_filter(array_merge($superAdminEmails, [Auth::user()->email ?? null]))),
+                        [strtolower($recipientEmail)]
+                    ));
+
+                    $closedEmailBody = "
+                    <div style='font-family: Arial, Helvetica, sans-serif; color: #1e293b; max-width: 640px; margin: 0 auto; line-height: 1.5;'>
+                        <p style='margin-bottom: 16px;'>Greetings <strong>" . e($recipientName) . "</strong>,</p>
+                        <p style='margin-bottom: 20px;'>Your support ticket in <strong>NMUC Helpdesk</strong> has been marked as <strong>Closed</strong>.</p>
+
+                        <div style='border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);'>
+                            <div style='background-color: #ef4444; color: #ffffff; padding: 14px 20px; font-weight: bold; font-size: 15px;'>
+                                Ticket Closed ({$displayTicketNo})
+                            </div>
+
+                            <table style='width: 100%; border-collapse: collapse; font-size: 13px;'>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; width: 35%; background-color: #f8fafc;'>Ticket ID</td>
+                                    <td style='padding: 10px 20px; color: #0f172a; font-weight: bold;'>{$displayTicketNo}</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Title</td>
+                                    <td style='padding: 10px 20px; color: #0f172a; font-weight: bold;'>" . e($ticket->title) . "</td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Status</td>
+                                    <td style='padding: 10px 20px;'>
+                                        <span style='background-color: #fee2e2; color: #b91c1c; padding: 3px 10px; border-radius: 999px; font-weight: bold; font-size: 12px;'>" . e($newStatus) . "</span>
+                                    </td>
+                                </tr>
+                                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Closed By</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>" . e($closedByName) . "</td>
+                                </tr>
+                                <tr>
+                                    <td style='padding: 10px 20px; font-weight: bold; color: #475569; background-color: #f8fafc;'>Closed Date</td>
+                                    <td style='padding: 10px 20px; color: #0f172a;'>{$closedAt}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div style='margin-top: 20px; padding-top: 14px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #64748b;'>
+                            -----------------------------------------<br>
+                            If you still require further assistance regarding this matter, please submit a new ticket in NMUC Helpdesk.
+                        </div>
+                    </div>";
+
+                    $graphMail->sendMail(
+                        $recipientEmail,
+                        "Re: [{$displayTicketNo}] {$ticket->title}",
+                        $closedEmailBody,
+                        null,
+                        $ccEmails
+                    );
+                }
             }
         }
 
