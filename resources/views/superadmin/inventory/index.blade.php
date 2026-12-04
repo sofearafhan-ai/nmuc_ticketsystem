@@ -213,7 +213,7 @@
                                 <td class="py-3 px-3 text-center">
                                     <div class="flex items-center gap-3">
                                         <div>
-                                            <span class="font-bold text-slate-800 block text-xs">{{ $item->item_name }}</span>
+                                            <span class="font-semibold text-slate-800 block text-xs">{{ $item->item_name }}</span>
                                         </div>
                                     </div>
                                 </td>
@@ -247,12 +247,17 @@
                                     </span>
                                 </td>
 
-                                <td class="py-3 text-xs text-slate-700 font-semibold text-center">
+                                <td class="py-3 text-xs text-slate-700 font-bold text-center">
                                     {{ $registeredUser }}
                                 </td>
 
                                 <td class="py-3.5 px-4 text-center">
-                                    @if ($item->item_attachment)
+                                    @if (!empty($item->item_attachment) && $item->item_attachment !== 'no-image.png')
+                                        @php
+                                            $fileUrl = asset('storage/' . $item->item_attachment);
+                                            $isPdf   = strtolower(pathinfo($item->item_attachment, PATHINFO_EXTENSION)) === 'pdf';
+                                        @endphp
+
                                         <div x-data="{ open: false }" class="flex justify-center">
                                             <button @click="open = true" 
                                                     type="button" 
@@ -262,23 +267,36 @@
                                             </button>
 
                                             <div x-show="open" 
-                                                 x-cloak
-                                                 @keydown.escape.window="open = false" 
-                                                 class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+                                                x-cloak
+                                                @keydown.escape.window="open = false" 
+                                                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
                                                 <div class="fixed inset-0" @click="open = false"></div>
-                                                <div class="relative bg-white p-4 rounded-3xl shadow-2xl max-w-lg w-full z-10 space-y-3 border border-slate-100 text-left">
+                                                <div class="relative bg-white p-4 rounded-3xl shadow-2xl {{ $isPdf ? 'max-w-3xl' : 'max-w-lg' }} w-full z-10 space-y-3 border border-slate-100 text-left">
                                                     <div class="flex justify-between items-center px-1">
                                                         <span class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                                                             <i class="fa-solid fa-paperclip text-orange-500"></i> Attachment Preview
                                                         </span>
-                                                        <button @click="open = false" type="button" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-red-100 text-slate-400 hover:text-red-500 transition flex items-center justify-center text-xs">
-                                                            <i class="fa-solid fa-xmark"></i>
-                                                        </button>
+                                                        <div class="flex items-center gap-2">
+                                                            @if ($isPdf)
+                                                                <a href="{{ $fileUrl }}" target="_blank"
+                                                                class="px-3 py-1 rounded-full bg-orange-50 hover:bg-orange-500 text-orange-600 hover:text-white transition text-[11px] font-bold flex items-center gap-1">
+                                                                    <i class="fa-solid fa-up-right-from-square text-[10px]"></i> Open Tab
+                                                                </a>
+                                                            @endif
+                                                            <button @click="open = false" type="button" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-red-100 text-slate-400 hover:text-red-500 transition flex items-center justify-center text-xs cursor-pointer">
+                                                                <i class="fa-solid fa-xmark"></i>
+                                                            </button>
+                                                        </div>
                                                     </div>
-                                                    <div class="overflow-hidden rounded-2xl bg-slate-900 border border-slate-200/80 max-h-[70vh] flex items-center justify-center p-2">
-                                                        <img src="{{ asset('storage/' . $item->item_attachment) }}" 
-                                                             alt="Attachment" 
-                                                             class="max-w-full max-h-[65vh] object-contain rounded-xl">
+
+                                                    <div class="overflow-hidden rounded-2xl bg-slate-900 border border-slate-200/80 max-h-[75vh] flex items-center justify-center p-2">
+                                                        @if ($isPdf)
+                                                            <iframe src="{{ $fileUrl }}" class="w-full h-[68vh] rounded-xl bg-white"></iframe>
+                                                        @else
+                                                            <img src="{{ $fileUrl }}" 
+                                                                alt="Attachment" 
+                                                                class="max-w-full max-h-[65vh] object-contain rounded-xl">
+                                                        @endif
                                                     </div>
                                                 </div>
                                             </div>

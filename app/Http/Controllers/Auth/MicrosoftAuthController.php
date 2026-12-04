@@ -35,14 +35,16 @@ class MicrosoftAuthController extends Controller
                 return redirect()->route('login')->with('error', 'Access denied. Please use an official @nmuc.edu.my or @student.nmuc.edu.my email address.');
             }
 
-            $fullName = $microsoftUser->getName() ?: explode('@', $email)[0];
+            $email    = strtolower(trim($microsoftUser->getEmail()));
+            $nmucId   = \Illuminate\Support\Str::before($email, '@');
+            $fullName = $microsoftUser->getName() ?: $nmucId;
 
             $user = User::firstOrCreate(
                 ['email' => $email],
                 [
-                    'nmuc_id'     => 'NMUC-' . strtoupper(Str::random(6)), 
+                    'nmuc_id'     => $nmucId,
                     'full_name'   => $fullName,
-                    'password'    => bcrypt(Str::random(24)),
+                    'password'    => bcrypt(\Illuminate\Support\Str::random(24)),
                     'role'        => 'Authentication User',
                     'user_status' => 'Active',
                 ]

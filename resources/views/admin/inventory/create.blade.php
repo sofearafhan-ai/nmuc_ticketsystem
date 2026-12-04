@@ -5,7 +5,6 @@
 @section('content')
 <div class="max-w-5xl mx-auto space-y-6" x-data="inventoryForm()">
 
-    <!-- Header Section -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-[#0d1527] p-6 rounded-2xl text-white shadow-md gap-4">
         <div class="flex items-center gap-3">
             <span class="bg-orange-600 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
@@ -19,7 +18,6 @@
         </a>
     </div>
 
-    <!-- Form Container -->
     <form action="{{ route('admin.inventory.store') }}" method="POST" class="space-y-6" enctype="multipart/form-data">
         @csrf
 
@@ -36,11 +34,9 @@
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 md:p-8 space-y-8">
 
-            <!-- Dynamic Multi-Item Loop -->
             <template x-for="(item, index) in items" :key="index">
                 <div class="space-y-6 pb-8" :class="{ 'border-b border-slate-200': index !== items.length - 1 }">
-                    
-                    <!-- Item Header & Delete Button -->
+
                     <div class="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-100">
                         <div>
                             <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -70,7 +66,6 @@
                             </div>
                         </div>
 
-                        <!-- 2. Manufacturer & Model -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Manufacturer <span class="text-red-500">*</span></label>
@@ -85,7 +80,6 @@
                             </div>
                         </div>
 
-                        <!-- 3. Serial Number, Location & Status (Locked Active) -->
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Serial Number <span class="text-red-500">*</span></label>
@@ -108,7 +102,6 @@
                         </div>
                     </div>
 
-                    <!-- 4. Supporting Document (Attachment) -->
                     <div class="space-y-4 pt-2">
                         <h3 class="text-sm font-extrabold text-slate-800 tracking-tight flex items-center gap-2">
                             Supporting Document
@@ -171,15 +164,12 @@
                 </div>
             </template>
 
-            <!-- Bottom Control Buttons -->
             <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <!-- Add Item Button (Left) -->
                 <button type="button" @click="addItem()" 
                         class="w-full sm:w-auto px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition flex items-center justify-center gap-2 cursor-pointer border border-slate-200">
                     <i class="fa-solid fa-plus text-slate-600"></i> Add Another Item
                 </button>
 
-                <!-- Cancel & Save Buttons (Right) -->
                 <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
                     <a href="{{ route('admin.inventory.index') }}" 
                        class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl transition flex items-center justify-center">

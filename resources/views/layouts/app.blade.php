@@ -123,7 +123,6 @@
                 </div>
             </div>
 
-            <!-- User Avatar Circle -->
             <div class="flex items-center gap-2 pl-2">
                 <div class="w-9 h-9 rounded-full bg-orange-600 text-white font-bold flex items-center justify-center text-sm shadow-md">
                     <i class="fa-solid fa-user"></i>
@@ -132,10 +131,8 @@
         </div>
     </header>
 
-    <!-- MAIN CONTAINER (SIDEBAR + CONTENT) -->
     <div class="flex flex-1 h-[calc(100vh-4rem)] w-full overflow-hidden relative">
 
-        <!-- MOBILE BACKDROP -->
         <div x-show="sidebarOpen" 
              @click="sidebarOpen = false"
              x-transition:enter="transition-opacity ease-linear duration-300"
@@ -146,7 +143,6 @@
              x-transition:leave-end="opacity-0"
              class="fixed inset-0 bg-slate-950/60 z-40 md:hidden"></div>
 
-        <!-- LEFT SIDEBAR -->
         <aside :class="{
                    'translate-x-0 w-64': sidebarOpen,
                    '-translate-x-full md:translate-x-0 md:w-16': !sidebarOpen
@@ -159,23 +155,19 @@
                }">
             
             <div class="w-64 md:w-auto flex-1 flex flex-col overflow-y-auto custom-scrollbar">
-                <!-- Sidebar Title Section -->
                 <div class="p-5 overflow-hidden shrink-0" x-show="sidebarOpen">
                     <h1 class="font-bold text-white text-base leading-tight">NMUC <span class="text-orange-500">Helpdesk</span></h1>
                 </div>
 
-                <!-- Navigation List (Flat / Direct Links) -->
                 <nav class="px-3 py-2 space-y-2 text-sm font-medium flex-1">
 
-                    <!-- 1. Messages Link (Default Landing Page) -->
                     <a href="{{ route('messages.index') }}" title="Messages"
                        class="flex items-center gap-3 px-4 py-3 rounded-xl transition cursor-pointer
                               {{ request()->routeIs('messages.*') ? 'bg-[#152037] text-white font-bold' : 'text-slate-300 hover:text-white hover:bg-[#152037]/60' }}">
                         <i class="fa-solid fa-comments text-orange-500 text-base"></i>
-                        <span x-show="sidebarOpen" class="whitespace-nowrap">Messages</span>
+                        <span x-show="sidebarOpen" class="whitespace-nowrap">Conversations</span>
                     </a>
 
-                    <!-- 2. Ticket List Link -->
                     <a href="{{ route('tickets.index') }}" title="Ticket List"
                        class="flex items-center gap-3 px-4 py-3 rounded-xl transition cursor-pointer
                               {{ request()->routeIs('tickets.index') ? 'bg-[#152037] text-white font-bold' : 'text-slate-300 hover:text-white hover:bg-[#152037]/60' }}">
@@ -183,7 +175,6 @@
                         <span x-show="sidebarOpen" class="whitespace-nowrap">Ticket List</span>
                     </a>
 
-                    <!-- 3. New Ticket Link -->
                     <a href="{{ route('tickets.create') }}" title="New Ticket"
                        class="flex items-center gap-3 px-4 py-3 rounded-xl transition cursor-pointer
                               {{ request()->routeIs('tickets.create') ? 'bg-[#152037] text-white font-bold' : 'text-slate-300 hover:text-white hover:bg-[#152037]/60' }}">
@@ -194,7 +185,6 @@
                 </nav>
             </div>
 
-            <!-- Logout Button (Fixed Bottom of Sidebar) -->
             <div class="p-4 shrink-0 bg-[#0d1527] border-t border-slate-800/60">
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
@@ -208,7 +198,6 @@
 
         </aside>
 
-        <!-- MAIN CONTENT AREA -->
         <main class="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar p-6 md:p-8">
             <div class="max-w-7xl mx-auto space-y-6">
                 @yield('content')

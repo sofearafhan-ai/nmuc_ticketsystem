@@ -129,7 +129,9 @@
                                 </td>
 
                                 <td class="p-3 text-center text-xs font-semibold text-slate-500">
-                                    {{ $user->nmuc_id }}
+                                    {{ (!empty($user->nmuc_id) && !str_starts_with($user->nmuc_id, 'NMUC-'))
+                                        ? $user->nmuc_id
+                                        : \Illuminate\Support\Str::before($user->email, '@') }}
                                 </td>
 
                                 <td class="p-3 text-xs text-slate-600 font-medium text-center">

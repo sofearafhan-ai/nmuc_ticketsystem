@@ -118,7 +118,7 @@
                                 <td class="py-3.5 px-4 text-center">
                                     <div class="flex items-center gap-3">
                                         <div>
-                                            <span class="font-bold text-slate-800 block text-xs">{{ $item->item_name }}</span>
+                                            <span class="font-semibold text-slate-800 block text-xs">{{ $item->item_name }}</span>
                                         </div>
                                     </div>
                                 </td>
@@ -152,7 +152,7 @@
                                     </span>
                                 </td>
 
-                                <td class="text-xs text-slate-700 font-semibold text-center">
+                                <td class="text-xs text-slate-700 font-bold text-center">
                                     {{ $registeredUser }}
                                 </td>
 
