@@ -11,6 +11,7 @@ use App\Http\Controllers\SuperAdminController;
 use App\Http\Controllers\GuestTicketController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Auth\MicrosoftAuthController;
+use App\Http\Controllers\Admin\EquipmentInspectionController;
 
 Route::get('/auth/microsoft', [MicrosoftAuthController::class, 'redirectToMicrosoft'])->name('login.microsoft');
 Route::get('/auth/microsoft/callback', [MicrosoftAuthController::class, 'handleMicrosoftCallback']);
@@ -100,6 +101,14 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/admin/inventory/{id}', [AdminController::class, 'updateInventory'])->name('admin.inventory.update');
         Route::delete('/admin/inventory/{id}', [AdminController::class, 'destroyInventory'])->name('admin.inventory.destroy');
         Route::delete('/admin/inventory/{id}/attachment', [AdminController::class, 'deleteAttachment'])->name('admin.inventory.delete-attachment');
+
+       Route::get('/admin/inspections', [EquipmentInspectionController::class, 'index'])->name('admin.inspections.index');
+       Route::post('/admin/inspections', [EquipmentInspectionController::class, 'store'])->name('admin.inspections.store');
+       Route::get('/admin/inspections/list', [EquipmentInspectionController::class, 'list'])->name('admin.inspections.list');
+       Route::get('/admin/inspections/{id}', [EquipmentInspectionController::class, 'show'])->name('admin.inspections.show');
+       Route::delete('/admin/inspections/{id}', [EquipmentInspectionController::class, 'destroy'])->name('admin.inspections.destroy');
+       Route::get('/admin/inspections/export/list', [EquipmentInspectionController::class, 'exportList'])->name('admin.inspections.export.list');
+       Route::get('/admin/inspections/{id}/export', [EquipmentInspectionController::class, 'exportSingle'])->name('admin.inspections.export.single');
     });
 
     // Route Super Admin 

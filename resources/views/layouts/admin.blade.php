@@ -128,7 +128,6 @@
                 </div>
             </div>
         </div>
-        </div>
     </header>
 
     <div class="flex flex-1 h-[calc(100vh-4rem)] w-full overflow-hidden relative">
@@ -150,7 +149,7 @@
                class="fixed top-16 bottom-0 left-0 md:static md:h-full bg-[#0d1527] flex flex-col justify-between shrink-0 text-slate-100 transition-all duration-300 z-50 md:z-30 shadow-2xl md:shadow-none overflow-hidden"
                x-data="{ 
                    openTickets: {{ request()->routeIs('admin.tickets.*') || request()->routeIs('admin.messages.*') || request()->routeIs('admin.my-messages.*') ? 'true' : 'false' }},
-                   openInventory: {{ request()->routeIs('admin.inventory.*') ? 'true' : 'false' }}
+                   openInventory: {{ request()->routeIs('admin.inventory.*') || request()->routeIs('admin.inspections.*') ? 'true' : 'false' }}
                }">
             
             <div class="w-64 md:w-auto flex-1 flex flex-col overflow-y-auto custom-scrollbar">
@@ -193,21 +192,21 @@
                                 <span class="whitespace-nowrap">New Ticket</span>
                             </a>
                             <a href="{{ route('admin.messages.index') }}" 
-                                class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer
-                                    {{ request()->routeIs('admin.messages.*') ? 'bg-[#080d19] text-white' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
+                               class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer
+                                      {{ request()->routeIs('admin.messages.*') ? 'bg-[#080d19] text-white' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
                                 <i class="fa-solid fa-comments text-[11px] text-orange-500"></i>
                                 <span class="whitespace-nowrap">Conversations</span>
                             </a>
                             <a href="{{ route('admin.my-messages.index') }}" 
-                                class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer
-                                    {{ request()->routeIs('admin.my-messages.*') ? 'bg-[#080d19] text-white' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
+                               class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer
+                                      {{ request()->routeIs('admin.my-messages.*') ? 'bg-[#080d19] text-white' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
                                 <i class="fa-solid fa-envelope-open-text text-[11px] text-orange-500"></i>
                                 <span class="whitespace-nowrap">My Ticket</span>
                             </a>
                         </div>
                     </div>
 
-                    <div class="space-y-1">
+                    <div class="space-y-1" x-data="{ openInspection: {{ request()->routeIs('admin.inspections.index') ? 'true' : 'false' }} }">
                         <button type="button" @click="openInventory = !openInventory" 
                                 class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-[#152037]/80 hover:bg-[#152037] text-slate-200 transition cursor-pointer">
                             <div class="flex items-center gap-3">
@@ -225,11 +224,46 @@
                                 <i class="fa-solid fa-box text-[11px] text-orange-500"></i>
                                 <span class="whitespace-nowrap">Inventory List</span>
                             </a>
+
                             <a href="{{ route('admin.inventory.create') }}" 
                                class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer
                                       {{ request()->routeIs('admin.inventory.create') ? 'bg-[#080d19] text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
                                 <i class="fa-solid fa-plus text-[11px] text-orange-500"></i>
                                 <span class="whitespace-nowrap">New Inventory</span>
+                            </a>
+
+                            <div class="space-y-1">
+                                <button type="button" @click="openInspection = !openInspection"
+                                        class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer
+                                               {{ request()->routeIs('admin.inspections.index') && request()->has('type') ? 'text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fa-solid fa-clipboard-check text-[11px] text-orange-500"></i>
+                                        <span class="whitespace-nowrap">Equipment Inspection</span>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200 text-slate-400"
+                                       :class="openInspection ? 'rotate-180' : ''"></i>
+                                </button>
+
+                                <div x-show="openInspection" x-transition class="pl-8 pr-1 space-y-1">
+                                    @foreach(['WINDOWS', 'IMAC', 'SERVER ROOM'] as $itemType)
+                                        @php
+                                            $isCurrentType = request()->routeIs('admin.inspections.index') && strtoupper((string) request('type')) === $itemType;
+                                        @endphp
+                                        <a href="{{ route('admin.inspections.index', ['type' => $itemType]) }}"
+                                           class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-[11px] font-bold tracking-wide transition cursor-pointer
+                                                  {{ $isCurrentType ? 'bg-[#080d19] text-white border-l-2 border-orange-500' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
+                                            <i class="fa-solid fa-caret-right text-[11px] {{ $isCurrentType ? 'text-orange-500' : 'text-slate-400' }}"></i>
+                                            <span>{{ $itemType }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <a href="{{ route('admin.inspections.list') }}" 
+                               class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer
+                                       {{ request()->routeIs('admin.inspections.list') || request()->routeIs('admin.inspections.show') ? 'bg-[#080d19] text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
+                                <i class="fa-solid fa-clipboard-list text-[11px] text-orange-500"></i>
+                                <span class="whitespace-nowrap">Inspection List</span>
                             </a>
                         </div>
                     </div>
