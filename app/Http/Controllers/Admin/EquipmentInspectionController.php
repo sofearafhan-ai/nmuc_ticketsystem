@@ -120,18 +120,21 @@ class EquipmentInspectionController extends Controller
                 'type'  => 'WINDOWS',
                 'title' => 'Windows Equipment Inspection',
                 'code'  => 'WINDOWS',
+                'icon'  => 'fa-brands fa-windows',
                 'count' => $typeCounts['WINDOWS'] ?? 0,
             ],
             [
                 'type'  => 'IMAC',
                 'title' => 'IMAC Equipment Inspection',
                 'code'  => 'IMAC',
+                'icon'  => 'fa-brands fa-apple',
                 'count' => $typeCounts['IMAC'] ?? 0,
             ],
             [
                 'type'  => 'SERVER ROOM',
                 'title' => 'Server Room Inspection',
                 'code'  => 'SERVER ROOM',
+                'icon'  => 'fa-solid fa-server',
                 'count' => $typeCounts['SERVER ROOM'] ?? 0,
             ],
         ]);
@@ -189,7 +192,14 @@ class EquipmentInspectionController extends Controller
     {
         $session = DB::table('inspection_sessions as s')
             ->leftJoin('users as u', 's.inspected_by', '=', 'u.user_id')
-            ->select('s.*', DB::raw('COALESCE(u.full_name, "Admin") as inspector_name'))
+            ->leftJoin('users as checker', 's.checked_by', '=', 'checker.user_id')
+            ->leftJoin('users as verifier', 's.verified_by', '=', 'verifier.user_id')
+            ->select(
+                's.*',
+                DB::raw('COALESCE(u.full_name, "Admin") as inspector_name'),
+                'checker.full_name as checker_name',
+                'verifier.full_name as verifier_name'
+            )
             ->where('s.id', $id)
             ->first();
 
@@ -199,7 +209,50 @@ class EquipmentInspectionController extends Controller
             ->where('session_id', $id)
             ->get();
 
-        return view('admin.inventory.inspections.show', compact('session', 'items'));
+        $currentUser = Auth::user();
+        $departmentAdmins = DB::table('users')
+            ->where('role', 'admin')
+            ->when(!empty($currentUser->department_id), function ($q) use ($currentUser) {
+                $q->where('department_id', $currentUser->department_id);
+            })
+            ->orderBy('full_name')
+            ->get(['user_id', 'full_name']);
+
+        return view('admin.inventory.inspections.show', compact('session', 'items', 'departmentAdmins'));
+    }
+
+    public function updateCheck(Request $request, $id)
+    {
+        $request->validate([
+            'checked_by' => 'required|exists:users,user_id',
+        ]);
+
+        DB::table('inspection_sessions')
+            ->where('id', $id)
+            ->update([
+                'checked_by' => $request->checked_by,
+                'checked_at' => now()->toDateString(),
+                'updated_at' => now(),
+            ]);
+
+        return back()->with('success', 'Checked By has been updated.');
+    }
+
+    public function verifyReport($id)
+    {
+        $user = Auth::user();
+
+        abort_if(strtolower($user->role ?? '') !== 'superadmin', 403, 'Only Super Admin can verify this report.');
+
+        DB::table('inspection_sessions')
+            ->where('id', $id)
+            ->update([
+                'verified_by' => $user->user_id ?? $user->id,
+                'verified_at' => now()->toDateString(),
+                'updated_at'  => now(),
+            ]);
+
+        return back()->with('success', 'Inspection report has been verified by Super Admin.');
     }
 
     public function destroy($id)
@@ -265,7 +318,14 @@ class EquipmentInspectionController extends Controller
     {
         $session = DB::table('inspection_sessions as s')
             ->leftJoin('users as u', 's.inspected_by', '=', 'u.user_id')
-            ->select('s.*', DB::raw('COALESCE(u.full_name, "Admin") as inspector_name'))
+            ->leftJoin('users as checker', 's.checked_by', '=', 'checker.user_id')
+            ->leftJoin('users as verifier', 's.verified_by', '=', 'verifier.user_id')
+            ->select(
+                's.*',
+                DB::raw('COALESCE(u.full_name, "Admin") as inspector_name'),
+                'checker.full_name as checker_name',
+                'verifier.full_name as verifier_name'
+            )
             ->where('s.id', $id)
             ->first();
 
@@ -308,6 +368,10 @@ class EquipmentInspectionController extends Controller
                     ]);
                 }
             }
+
+            fputcsv($file, []);
+            fputcsv($file, ['CHECKED BY', $session->checker_name ?? '-', 'DATE', $session->checked_at ?? '-']);
+            fputcsv($file, ['VERIFIED BY', $session->verifier_name ?? 'PENDING SUPER ADMIN', 'DATE', $session->verified_at ?? '-']);
 
             fclose($file);
         }, $filename, ['Content-Type' => 'text/csv']);

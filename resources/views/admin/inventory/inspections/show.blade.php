@@ -10,6 +10,11 @@
            class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-2xs">
             <i class="fa-solid fa-arrow-left"></i> Back to {{ $session->type }} List
         </a>
+
+        <button type="button" onclick="window.print()"
+                class="px-4 py-2 bg-slate-900 hover:bg-orange-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-2xs cursor-pointer">
+            <i class="fa-solid fa-print"></i> Print Report
+        </button>
     </div>
 
     <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-2xs border border-slate-200/80 space-y-5">
@@ -95,11 +100,11 @@
                                     <td class="py-3.5 px-4 text-center">
                                         @if($item->lan_connectivity)
                                             <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 font-bold text-[10px]">
-                                                <i class="fa-solid fa-check"></i> OK
+                                                <i class="fa-solid fa-check"></i> 
                                             </span>
                                         @else
                                             <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 font-bold text-[10px]">
-                                                <i class="fa-solid fa-xmark"></i> ISSUE
+                                                <i class="fa-solid fa-xmark"></i>
                                             </span>
                                         @endif
                                     </td>
@@ -135,6 +140,135 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+
+        {{-- Bahagian Tandatangan: Checked By & Verified By --}}
+        <div class="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+
+            {{-- CHECKED BY --}}
+            <div x-data="{ editingChecker: {{ empty($session->checker_name) ? 'true' : 'false' }} }"
+                 class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-5">
+                
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">CHECKED BY:</span>
+                        
+                        <div class="flex items-center gap-2">
+                            @if(!empty($session->checker_name))
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-bold text-[10px] flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-check"></i> Checked
+                                </span>
+
+                                @if(empty($session->verified_at))
+                                    <button type="button"
+                                            @click="editingChecker = !editingChecker"
+                                            class="print:hidden w-6 h-6 rounded-lg bg-white hover:bg-orange-50 text-slate-400 hover:text-orange-600 border border-slate-200 flex items-center justify-center transition cursor-pointer"
+                                            title="Change Admin">
+                                        <i class="fa-solid text-[10px]" :class="editingChecker ? 'fa-xmark' : 'fa-pen'"></i>
+                                    </button>
+                                @endif
+                            @else
+                                <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-600 font-bold text-[10px]">
+                                    Pending Check
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="h-14 border-b border-dashed border-slate-300 mt-3 flex items-end pb-1.5">
+                        @if(!empty($session->checker_name))
+                            <span class="text-[10px] italic text-slate-400">Digitally endorsed by department admin</span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2 min-h-[30px]">
+                        <span class="font-bold text-slate-500 w-14 text-[11px] uppercase shrink-0">NAME:</span>
+
+                        <span x-show="!editingChecker" class="font-bold text-slate-800 uppercase truncate">
+                            {{ $session->checker_name ?? '-' }}
+                        </span>
+
+                        @if(empty($session->verified_at))
+                            <form x-show="editingChecker" x-cloak
+                                  action="{{ route('admin.inspections.check', $session->id) }}"
+                                  method="POST"
+                                  class="flex-1 flex items-center gap-1.5 print:hidden">
+                                @csrf
+                                <select name="checked_by"
+                                        onchange="this.form.submit()"
+                                        class="w-full px-3 py-1.5 bg-white border border-slate-200 hover:border-orange-400 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition cursor-pointer">
+                                    <option value="">-- Select Department Admin --</option>
+                                    @foreach($departmentAdmins as $admin)
+                                        <option value="{{ $admin->user_id }}"
+                                            {{ ($session->checked_by ?? '') == $admin->user_id ? 'selected' : '' }}>
+                                            {{ strtoupper($admin->full_name) }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </form>
+                        @endif
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-500 w-14 text-[11px] uppercase shrink-0">DATE:</span>
+                        <span class="font-semibold text-slate-700">
+                            {{ !empty($session->checked_at) ? \Carbon\Carbon::parse($session->checked_at)->format('d/m/Y') : '-' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            {{-- VERIFIED BY --}}
+            <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-5">
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">VERIFIED BY:</span>
+                        @if(!empty($session->verifier_name))
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-bold text-[10px] flex items-center gap-1">
+                                <i class="fa-solid fa-shield-check"></i> Verified
+                            </span>
+                        @else
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-600 font-bold text-[10px]">
+                                Pending Verification
+                            </span>
+                        @endif
+                    </div>
+
+                    <div class="h-14 border-b border-dashed border-slate-300 mt-3 flex items-end justify-between pb-1.5">
+                        @if(!empty($session->verifier_name))
+                            <span class="text-[10px] italic text-slate-400">Digitally verified by Super Admin</span>
+                        @elseif(strtolower(Auth::user()->role ?? '') === 'superadmin')
+                            <form action="{{ route('admin.inspections.verify', $session->id) }}" method="POST"
+                                  onsubmit="return confirm('Verify this inspection report? Once verified, Checked By cannot be changed.');"
+                                  class="w-full print:hidden">
+                                @csrf
+                                <button type="submit"
+                                        class="w-full py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer">
+                                    <i class="fa-solid fa-check-double"></i> Verify & Approve Report
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2 min-h-[30px]">
+                        <span class="font-bold text-slate-500 w-14 text-[11px] uppercase shrink-0">NAME:</span>
+                        <span class="font-bold text-slate-800 uppercase">
+                            {{ $session->verifier_name ?? 'PENDING SUPER ADMIN' }}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-500 w-14 text-[11px] uppercase shrink-0">DATE:</span>
+                        <span class="font-semibold text-slate-700">
+                            {{ !empty($session->verified_at) ? \Carbon\Carbon::parse($session->verified_at)->format('d/m/Y') : '-' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
     </div>

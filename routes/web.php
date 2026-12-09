@@ -109,6 +109,8 @@ Route::middleware(['auth'])->group(function () {
        Route::delete('/admin/inspections/{id}', [EquipmentInspectionController::class, 'destroy'])->name('admin.inspections.destroy');
        Route::get('/admin/inspections/export/list', [EquipmentInspectionController::class, 'exportList'])->name('admin.inspections.export.list');
        Route::get('/admin/inspections/{id}/export', [EquipmentInspectionController::class, 'exportSingle'])->name('admin.inspections.export.single');
+       Route::post('/admin/inspections/{id}/check', [EquipmentInspectionController::class, 'updateCheck'])->name('admin.inspections.check');
+       Route::post('/admin/inspections/{id}/verify', [EquipmentInspectionController::class, 'verifyReport'])->name('admin.inspections.verify');
     });
 
     // Route Super Admin 
