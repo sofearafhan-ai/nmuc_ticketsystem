@@ -1,4 +1,8 @@
-@extends('layouts.admin')
+@php
+    $isSuperAdmin = strtolower(str_replace([' ', '_'], '', Auth::user()->role ?? '')) === 'superadmin';
+    $routePrefix = $isSuperAdmin ? 'superadmin.inspections' : 'admin.inspections';
+@endphp
+@extends($isSuperAdmin ? 'layouts.superadmin' : 'layouts.admin')
 
 @section('title', 'Inspection List')
 
@@ -37,7 +41,7 @@
                     <p class="text-xs text-slate-400 mt-0.5">Choose an inspection type to view submitted audit reports and checklists.</p>
                 </div>
 
-                <form action="{{ route('admin.inspections.list') }}" method="GET" class="w-full md:w-80 flex items-center gap-2">
+                <form action="{{ route($routePrefix . '.list') }}" method="GET" class="w-full md:w-80 flex items-center gap-2">
                     <div class="relative flex-1">
                         <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                         <input type="text"
@@ -48,7 +52,7 @@
                                class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-800 focus:ring-2 focus:ring-orange-500 focus:bg-white outline-none transition">
 
                         @if(request()->filled('search'))
-                            <a href="{{ route('admin.inspections.list') }}"
+                            <a href="{{ route($routePrefix . '.list') }}"
                                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
                                title="Clear Search">
                                 <i class="fa-solid fa-xmark"></i>
@@ -76,7 +80,7 @@
                                 {{ $cat['code'] }}
                             </span>
 
-                            <a href="{{ route('admin.inspections.list', ['type' => $cat['type']]) }}"
+                            <a href="{{ route($routePrefix . '.list', ['type' => $cat['type']]) }}"
                                title="View Reports"
                                class="w-10 h-10 bg-slate-900 group-hover:bg-orange-500 text-white rounded-full shadow-xs transition-all duration-300 flex items-center justify-center group-hover:shadow-md">
                                 <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
@@ -98,7 +102,7 @@
 
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div class="flex items-center gap-2 flex-wrap text-xs">
-                    <a href="{{ route('admin.inspections.list') }}"
+                    <a href="{{ route($routePrefix . '.list') }}"
                        class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-bold transition flex items-center gap-2">
                         <i class="fa-solid fa-arrow-left text-[11px]"></i> All Categories
                     </a>
@@ -108,14 +112,16 @@
                     </span>
                 </div>
 
-                <a href="{{ route('admin.inspections.index', ['type' => $selectedType]) }}"
-                   class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2">
-                    <i class="fa-solid fa-plus"></i> New {{ $selectedType }} Inspection
-                </a>
+                @if(!$isSuperAdmin)
+                    <a href="{{ route('admin.inspections.index', ['type' => $selectedType]) }}"
+                       class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> New {{ $selectedType }} Inspection
+                    </a>
+                @endif
             </div>
 
             <div class="p-2 bg-white">
-                <form action="{{ route('admin.inspections.list') }}" method="GET" class="space-y-3">
+                <form action="{{ route($routePrefix . '.list') }}" method="GET" class="space-y-3">
                     <input type="hidden" name="type" value="{{ $selectedType }}">
 
                     <div class="flex flex-col sm:flex-row items-center gap-3">
@@ -132,7 +138,7 @@
                             </button>
 
                             @if(request()->hasAny(['search', 'location']))
-                                <a href="{{ route('admin.inspections.list', ['type' => $selectedType]) }}"
+                                <a href="{{ route($routePrefix . '.list', ['type' => $selectedType]) }}"
                                    class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5"
                                    title="Reset Filters">
                                     <i class="fa-solid fa-rotate-right text-[11px]"></i>
@@ -218,21 +224,23 @@
 
                                         <td class="py-3.5 px-4 text-center">
                                             <div class="flex items-center justify-center gap-1.5">
-                                                <a href="{{ route('admin.inspections.show', $session->id) }}"
+                                                <a href="{{ route($routePrefix . '.show', $session->id) }}"
                                                    title="View Report Details"
                                                    class="px-2.5 py-1.5 bg-slate-100 hover:bg-orange-500 text-slate-600 hover:text-white rounded-lg text-xs font-semibold transition border border-slate-200 hover:border-orange-500 flex items-center gap-1">
                                                     <i class="fa-solid fa-eye"></i>
                                                 </a>
 
-                                                <form action="{{ route('admin.inspections.destroy', $session->id) }}" method="POST"
-                                                      onsubmit="return confirm('Are you sure you want to delete this inspection report?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" title="Delete Report"
-                                                            class="px-2.5 py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white rounded-lg text-xs font-semibold transition border border-red-200 hover:border-red-600 flex items-center gap-1 cursor-pointer">
-                                                        <i class="fa-solid fa-trash-can"></i>
-                                                    </button>
-                                                </form>
+                                                @if(empty($session->verified_at) || $isSuperAdmin)
+                                                    <form action="{{ route($routePrefix . '.destroy', $session->id) }}" method="POST"
+                                                          onsubmit="return confirm('Are you sure you want to delete this inspection report?');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" title="Delete Report"
+                                                                class="px-2.5 py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white rounded-lg text-xs font-semibold transition border border-red-200 hover:border-red-600 flex items-center gap-1 cursor-pointer">
+                                                            <i class="fa-solid fa-trash-can"></i>
+                                                        </button>
+                                                    </form>
+                                                @endif
                                             </div>
                                         </td>
                                     </tr>

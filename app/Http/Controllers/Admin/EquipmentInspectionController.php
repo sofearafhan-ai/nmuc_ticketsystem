@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\EquipmentInspectionExport;
 
 class EquipmentInspectionController extends Controller
 {
@@ -227,6 +229,13 @@ class EquipmentInspectionController extends Controller
             'checked_by' => 'required|exists:users,user_id',
         ]);
 
+        $session = DB::table('inspection_sessions')->where('id', $id)->first();
+        abort_if(!$session, 404);
+
+        if (!empty($session->verified_at)) {
+            return back()->with('error', 'Verified reports cannot be modified.');
+        }
+
         DB::table('inspection_sessions')
             ->where('id', $id)
             ->update([
@@ -241,8 +250,9 @@ class EquipmentInspectionController extends Controller
     public function verifyReport($id)
     {
         $user = Auth::user();
+        $role = strtolower(str_replace([' ', '_'], '', $user->role ?? ''));
 
-        abort_if(strtolower($user->role ?? '') !== 'superadmin', 403, 'Only Super Admin can verify this report.');
+        abort_if($role !== 'superadmin', 403, 'Only Super Admin can verify this report.');
 
         DB::table('inspection_sessions')
             ->where('id', $id)
@@ -273,9 +283,13 @@ class EquipmentInspectionController extends Controller
 
         $sessions = DB::table('inspection_sessions as s')
             ->leftJoin('users as u', 's.inspected_by', '=', 'u.user_id')
+            ->leftJoin('users as checker', 's.checked_by', '=', 'checker.user_id')
+            ->leftJoin('users as verifier', 's.verified_by', '=', 'verifier.user_id')
             ->select(
                 's.*',
                 DB::raw('COALESCE(u.full_name, "Admin") as inspector_name'),
+                'checker.full_name as checker_name',
+                'verifier.full_name as verifier_name',
                 DB::raw('(SELECT COUNT(*) FROM inspection_session_items WHERE session_id = s.id) as total_items'),
                 DB::raw('(SELECT COUNT(*) FROM inspection_session_items WHERE session_id = s.id AND remarks = "COMPLETED") as completed_items')
             )
@@ -295,7 +309,19 @@ class EquipmentInspectionController extends Controller
 
         return response()->streamDownload(function () use ($sessions) {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['NO', 'DOC ID', 'REVISION', 'INSPECTION DATE', 'START TIME', 'END TIME', 'LOCATION', 'STATUS', 'INSPECTED BY']);
+            fputcsv($file, [
+                'NO',
+                'DOC ID',
+                'REVISION',
+                'INSPECTION DATE',
+                'START TIME',
+                'END TIME',
+                'LOCATION',
+                'STATUS',
+                'INSPECTED BY',
+                'CHECKED BY',
+                'VERIFIED BY'
+            ]);
 
             foreach ($sessions as $i => $s) {
                 fputcsv($file, [
@@ -308,6 +334,8 @@ class EquipmentInspectionController extends Controller
                     $s->location,
                     "{$s->completed_items}/{$s->total_items} COMPLETED",
                     $s->inspector_name,
+                    $s->checker_name ?? '-',
+                    $s->verifier_name ?? 'PENDING',
                 ]);
             }
             fclose($file);
@@ -331,49 +359,12 @@ class EquipmentInspectionController extends Controller
 
         abort_if(!$session, 404);
 
-        $items = DB::table('inspection_session_items')->where('session_id', $id)->get();
-        $filename = "Inspection_{$session->type}_{$session->doc_id}_" . date('Ymd') . ".csv";
+        $items = DB::table('inspection_session_items')
+            ->where('session_id', $id)
+            ->get();
 
-        return response()->streamDownload(function () use ($session, $items) {
-            $file = fopen('php://output', 'w');
+        $filename = "Inspection_{$session->type}_{$session->doc_id}_" . date('Ymd') . ".xlsx";
 
-            fputcsv($file, ['DOC ID', $session->doc_id, 'REVISION', $session->revision]);
-            fputcsv($file, ['INSPECTION TYPE', $session->type, 'LOCATION', $session->location]);
-            fputcsv($file, ['DATE', $session->inspection_date, 'INSPECTED BY', $session->inspector_name]);
-            fputcsv($file, []); 
-
-            if ($session->type === 'SERVER ROOM') {
-                fputcsv($file, ['NO', 'EQUIPMENT INSPECTION', 'STATUS', 'REMARKS']);
-                foreach ($items as $i => $item) {
-                    fputcsv($file, [
-                        $i + 1,
-                        $item->item_name,
-                        $item->lan_connectivity ? 'OK' : 'ISSUE',
-                        $item->condition ?? '-',
-                    ]);
-                }
-            } else {
-                fputcsv($file, ['NO', 'ITEM NAME', 'SERIAL NUMBER', 'LAN CONNECTIVITY', 'KEYBOARD', 'MOUSE', 'CABLE', 'CONDITION', 'REMARKS']);
-                foreach ($items as $i => $item) {
-                    fputcsv($file, [
-                        $i + 1,
-                        $item->item_name,
-                        $item->serial_number ?? '-',
-                        $item->lan_connectivity ? 'YES' : 'NO',
-                        $item->keyboard ? 'YES' : 'NO',
-                        $item->mouse ? 'YES' : 'NO',
-                        $item->cable ? 'YES' : 'NO',
-                        $item->condition ?? '-',
-                        $item->remarks,
-                    ]);
-                }
-            }
-
-            fputcsv($file, []);
-            fputcsv($file, ['CHECKED BY', $session->checker_name ?? '-', 'DATE', $session->checked_at ?? '-']);
-            fputcsv($file, ['VERIFIED BY', $session->verifier_name ?? 'PENDING SUPER ADMIN', 'DATE', $session->verified_at ?? '-']);
-
-            fclose($file);
-        }, $filename, ['Content-Type' => 'text/csv']);
+        return Excel::download(new EquipmentInspectionExport($session, $items), $filename);
     }
 }

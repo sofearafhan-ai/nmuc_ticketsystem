@@ -150,7 +150,7 @@
                class="fixed top-16 bottom-0 left-0 md:static md:h-full bg-[#0d1527] flex flex-col justify-between shrink-0 text-slate-100 transition-all duration-300 z-50 md:z-30 shadow-2xl md:shadow-none overflow-hidden"
                x-data="{ 
                    openTickets: {{ request()->routeIs('superadmin.tickets.*') || request()->routeIs('superadmin.messages.*') || request()->routeIs('superadmin.my-messages.*') ? 'true' : 'false' }},
-                   openInventory: {{ request()->routeIs('superadmin.inventory.*') ? 'true' : 'false' }},
+                   openInventory: {{ request()->routeIs('superadmin.inventory.*') || request()->routeIs('superadmin.inspections.*') ? 'true' : 'false' }},
                    openUsers: {{ request()->routeIs('superadmin.users.*') ? 'true' : 'false' }}
                }">
             
@@ -226,6 +226,12 @@
                                     {{ request()->routeIs('superadmin.inventory.index') ? 'bg-[#080d19] text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
                                 <i class="fa-solid fa-box text-[11px] text-orange-500"></i>
                                 <span class="whitespace-nowrap">All Inventory</span>
+                            </a>
+                            <a href="{{ route('superadmin.inspections.list') }}" 
+                            class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer
+                                    {{ request()->routeIs('superadmin.inspections.*') ? 'bg-[#080d19] text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-[#152037]/60' }}">
+                                <i class="fa-solid fa-clipboard-list text-[11px] text-orange-500"></i>
+                                <span class="whitespace-nowrap">Inspection List</span>
                             </a>
                         </div>
                     </div>

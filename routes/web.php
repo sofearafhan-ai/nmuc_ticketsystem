@@ -153,6 +153,13 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/inventory/{id}', [SuperAdminController::class, 'inventoryUpdate'])->name('inventory.update');
         Route::get('/inventory/export', [SuperAdminController::class, 'inventoryExport'])->name('inventory.export');
         Route::delete('/inventory/{id}', [SuperAdminController::class, 'inventoryDestroy'])->name('inventory.destroy');
+
+        Route::get('/inspections/list', [EquipmentInspectionController::class, 'list'])->name('inspections.list');
+        Route::get('/inspections/export/list', [EquipmentInspectionController::class, 'exportList'])->name('inspections.export.list');
+        Route::get('/inspections/{id}', [EquipmentInspectionController::class, 'show'])->name('inspections.show');
+        Route::get('/inspections/{id}/export', [EquipmentInspectionController::class, 'exportSingle'])->name('inspections.export.single');
+        Route::post('/inspections/{id}/verify', [EquipmentInspectionController::class, 'verifyReport'])->name('inspections.verify');
+        Route::delete('/inspections/{id}', [EquipmentInspectionController::class, 'destroy'])->name('inspections.destroy');
     });
 
 });

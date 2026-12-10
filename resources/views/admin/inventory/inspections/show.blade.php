@@ -1,4 +1,8 @@
-@extends('layouts.admin')
+@php
+    $isSuperAdmin = strtolower(str_replace([' ', '_'], '', Auth::user()->role ?? '')) === 'superadmin';
+    $routePrefix = $isSuperAdmin ? 'superadmin.inspections' : 'admin.inspections';
+@endphp
+@extends($isSuperAdmin ? 'layouts.superadmin' : 'layouts.admin')
 
 @section('title', 'Inspection Report - ' . $session->doc_id)
 
@@ -6,15 +10,17 @@
 <div class="max-w-7xl mx-auto space-y-5">
 
     <div class="flex items-center justify-between print:hidden">
-        <a href="{{ route('admin.inspections.list', ['type' => $session->type]) }}"
+        <a href="{{ route($routePrefix . '.list', ['type' => $session->type]) }}"
            class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-2xs">
             <i class="fa-solid fa-arrow-left"></i> Back to {{ $session->type }} List
         </a>
 
-        <button type="button" onclick="window.print()"
-                class="px-4 py-2 bg-slate-900 hover:bg-orange-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-2xs cursor-pointer">
-            <i class="fa-solid fa-print"></i> Print Report
-        </button>
+        <div class="flex items-center gap-2">
+            <a href="{{ route($routePrefix . '.export.single', $session->id) }}"
+               class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-2xs">
+                <i class="fa-solid fa-file-csv"></i> Export CSV
+            </a>
+        </div>
     </div>
 
     <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-2xs border border-slate-200/80 space-y-5">
@@ -142,7 +148,6 @@
             </div>
         </div>
 
-        {{-- Bahagian Tandatangan: Checked By & Verified By --}}
         <div class="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
 
             {{-- CHECKED BY --}}
@@ -159,7 +164,7 @@
                                     <i class="fa-solid fa-circle-check"></i> Checked
                                 </span>
 
-                                @if(empty($session->verified_at))
+                                @if(empty($session->verified_at) && !$isSuperAdmin)
                                     <button type="button"
                                             @click="editingChecker = !editingChecker"
                                             class="print:hidden w-6 h-6 rounded-lg bg-white hover:bg-orange-50 text-slate-400 hover:text-orange-600 border border-slate-200 flex items-center justify-center transition cursor-pointer"
@@ -186,11 +191,11 @@
                     <div class="flex items-center gap-2 min-h-[30px]">
                         <span class="font-bold text-slate-500 w-14 text-[11px] uppercase shrink-0">NAME:</span>
 
-                        <span x-show="!editingChecker" class="font-bold text-slate-800 uppercase truncate">
-                            {{ $session->checker_name ?? '-' }}
+                        <span x-show="!editingChecker || {{ $isSuperAdmin ? 'true' : 'false' }}" class="font-bold text-slate-800 uppercase truncate">
+                            {{ $session->checker_name ?? 'PENDING DEPARTMENT ADMIN' }}
                         </span>
 
-                        @if(empty($session->verified_at))
+                        @if(empty($session->verified_at) && !$isSuperAdmin)
                             <form x-show="editingChecker" x-cloak
                                   action="{{ route('admin.inspections.check', $session->id) }}"
                                   method="POST"
@@ -239,8 +244,8 @@
                     <div class="h-14 border-b border-dashed border-slate-300 mt-3 flex items-end justify-between pb-1.5">
                         @if(!empty($session->verifier_name))
                             <span class="text-[10px] italic text-slate-400">Digitally verified by Super Admin</span>
-                        @elseif(strtolower(Auth::user()->role ?? '') === 'superadmin')
-                            <form action="{{ route('admin.inspections.verify', $session->id) }}" method="POST"
+                        @elseif($isSuperAdmin)
+                            <form action="{{ route('superadmin.inspections.verify', $session->id) }}" method="POST"
                                   onsubmit="return confirm('Verify this inspection report? Once verified, Checked By cannot be changed.');"
                                   class="w-full print:hidden">
                                 @csrf
