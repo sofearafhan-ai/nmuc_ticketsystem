@@ -55,11 +55,14 @@
         </div>
 
         @php
-            $allLocations = collect(['LEVEL 7', 'LEVEL 11', 'LEVEL 14 LAB', 'SERVER ROOM'])
-                ->merge(collect($locations)->map(fn($l) => strtoupper(trim($l))))
-                ->unique()
-                ->filter()
-                ->values();
+            $defaultLocations = [
+                'WINDOWS'     => 'COMPUTER LAB WINDOWS',
+                'IMAC'        => 'COMPUTER LAB IMAC',
+                'SERVER ROOM' => 'SERVER ROOM',
+            ];
+            $currentLocation = !empty($location)
+                ? strtoupper(trim((string) $location))
+                : ($defaultLocations[strtoupper($type)] ?? '');
         @endphp
 
         @if($type === 'SERVER ROOM')
@@ -71,14 +74,15 @@
                                class="w-56 px-4 py-1.5 bg-white border border-slate-200 rounded-full text-center font-semibold text-slate-700 text-[11px] outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 transition">
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <span class="font-bold text-slate-600 w-24 text-[11px] uppercase tracking-wider">LOCATION:</span>
                         <select name="location"
+                                onchange="window.location.href='{{ route('admin.inspections.index') }}?type={{ urlencode($type) }}&location=' + encodeURIComponent(this.value)"
                                 required
-                                class="w-56 px-4 py-1.5 bg-white border border-slate-200 rounded-full text-center font-semibold text-slate-700 text-[11px] uppercase tracking-wide outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 transition cursor-pointer">
-                            <option value="">-- SELECT --</option>
-                            @foreach($allLocations as $loc)
-                                <option value="{{ $loc }}" {{ (strtoupper((string) $location) === $loc || (empty($location) && $loc === 'SERVER ROOM')) ? 'selected' : '' }}>
+                                class="w-72 px-4 py-1.5 bg-white border border-slate-200 rounded-full font-semibold text-slate-700 text-[11px] uppercase tracking-wide outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 transition cursor-pointer">
+                            <option value="" {{ empty($currentLocation) ? 'selected' : '' }}>-- SELECT --</option>
+                            @foreach(($allLocations ?? []) as $loc)
+                                <option value="{{ $loc }}" {{ $currentLocation === strtoupper(trim((string) $loc)) ? 'selected' : '' }}>
                                     {{ $loc }}
                                 </option>
                             @endforeach
@@ -107,7 +111,7 @@
                 $checklistItems = collect(!empty($serverChecklist) ? $serverChecklist : [
                     'Ensure digital thermometer in server room is working.',
                     'Ensure windows updated is enable.',
-                    'Ensure server room air Cond is working properly.',
+                    'Ensure server room air Condition is working properly.',
                     'Ensure server Wi-Fi and LAN is functionality.',
                     'Ensure CCTV are in good condition and functionality.',
                 ])->map(fn($desc) => (object)['item_id' => null, 'item_name' => $desc]);
@@ -206,9 +210,9 @@
                                 onchange="window.location.href='{{ route('admin.inspections.index') }}?type={{ urlencode($type) }}&location=' + encodeURIComponent(this.value)"
                                 required
                                 class="w-72 px-4 py-1.5 bg-white border border-slate-200 rounded-full font-semibold text-slate-700 text-[11px] uppercase tracking-wide outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 transition cursor-pointer">
-                            <option value="" {{ empty($location) ? 'selected' : '' }}>-- SELECT --</option>
-                            @foreach($allLocations as $loc)
-                                <option value="{{ $loc }}" {{ strtoupper((string) $location) === $loc ? 'selected' : '' }}>
+                            <option value="" {{ empty($currentLocation) ? 'selected' : '' }}>-- SELECT --</option>
+                            @foreach(($allLocations ?? []) as $loc)
+                                <option value="{{ $loc }}" {{ $currentLocation === strtoupper(trim((string) $loc)) ? 'selected' : '' }}>
                                     {{ $loc }}
                                 </option>
                             @endforeach
@@ -218,7 +222,8 @@
 
                 <div class="flex items-center gap-2 self-end md:self-center">
                     <button type="button"
-                            onclick="document.querySelectorAll('.inspect-checkbox').forEach(cb => cb.checked = true)"
+                            @click="$dispatch('tick-all-items')"
+                            onclick="document.querySelectorAll('.inspect-checkbox').forEach(cb => { cb.checked = true; cb.dispatchEvent(new Event('change')); })"
                             class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl shadow-2xs transition cursor-pointer flex items-center gap-1.5">
                         <i class="fa-solid fa-check-double"></i> Tick All
                     </button>
@@ -244,7 +249,17 @@
 
                         <tbody class="divide-y divide-slate-100 text-slate-700">
                             @forelse($assets as $index => $asset)
-                                <tr class="hover:bg-slate-50/80 transition">
+                                <tr class="hover:bg-slate-50/80 transition"
+                                    x-data="{
+                                        lan: false,
+                                        keyboard: false,
+                                        mouse: false,
+                                        cable: false,
+                                        status: 'INCOMPLETED',
+                                        updateStatus() {
+                                            this.status = (this.lan && this.keyboard && this.mouse && this.cable) ? 'COMPLETED' : 'INCOMPLETED';
+                                        }
+                                    }">
                                     <td class="py-3.5 px-3 text-center font-semibold text-slate-500">
                                         {{ $index + 1 }}.
                                         <input type="hidden" name="items[{{ $index }}][item_id]" value="{{ $asset->item_id }}">
@@ -259,40 +274,43 @@
                                     </td>
                                     <td class="py-3.5 px-3 text-center">
                                         <input type="checkbox" name="items[{{ $index }}][lan_connectivity]" value="1"
+                                               x-model="lan" @change="updateStatus()"
                                                class="inspect-checkbox w-4 h-4 rounded border-slate-300 text-orange-500 focus:ring-orange-500/20 cursor-pointer accent-orange-500">
                                     </td>
                                     <td class="py-3.5 px-3 text-center">
                                         <input type="checkbox" name="items[{{ $index }}][keyboard]" value="1"
+                                               x-model="keyboard" @change="updateStatus()"
                                                class="inspect-checkbox w-4 h-4 rounded border-slate-300 text-orange-500 focus:ring-orange-500/20 cursor-pointer accent-orange-500">
                                     </td>
                                     <td class="py-3.5 px-3 text-center">
                                         <input type="checkbox" name="items[{{ $index }}][mouse]" value="1"
+                                               x-model="mouse" @change="updateStatus()"
                                                class="inspect-checkbox w-4 h-4 rounded border-slate-300 text-orange-500 focus:ring-orange-500/20 cursor-pointer accent-orange-500">
                                     </td>
                                     <td class="py-3.5 px-3 text-center">
                                         <input type="checkbox" name="items[{{ $index }}][cable]" value="1"
+                                               x-model="cable" @change="updateStatus()"
                                                class="inspect-checkbox w-4 h-4 rounded border-slate-300 text-orange-500 focus:ring-orange-500/20 cursor-pointer accent-orange-500">
                                     </td>
                                     <td class="py-3 px-2 text-center">
                                         <input type="text" name="items[{{ $index }}][condition]"
                                                class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-center text-xs text-slate-700 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 transition">
                                     </td>
-                                    <td class="py-3 px-2 text-center" x-data="{ status: 'INCOMPLETED' }">
-                                        <select name="items[{{ $index }}][remarks]" x-model="status"
-                                                :class="{
-                                                    'bg-emerald-50 text-emerald-600 border-emerald-200': status === 'COMPLETED',
-                                                    'bg-rose-50 text-rose-600 border-rose-200': status === 'INCOMPLETED'
-                                                }"
-                                                class="w-full px-3 py-1.5 border rounded-full text-center font-bold text-[11px] outline-none cursor-pointer transition">
-                                            <option value="INCOMPLETED" class="bg-white text-slate-700 font-semibold">INCOMPLETED</option>
-                                            <option value="COMPLETED" class="bg-white text-slate-700 font-semibold">COMPLETED</option>
-                                        </select>
+                                    <td class="py-3 px-2 text-center">
+                                        <input type="hidden" name="items[{{ $index }}][remarks]" :value="status">
+                                        <span :class="{
+                                                'bg-emerald-50 text-emerald-600 border-emerald-200': status === 'COMPLETED',
+                                                'bg-rose-50 text-rose-600 border-rose-200': status === 'INCOMPLETED'
+                                            }"
+                                            x-text="status"
+                                            class="inline-block w-full px-3 py-1.5 border rounded-full text-center font-bold text-[11px] select-none transition">
+                                        </span>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
                                     <td colspan="9" class="py-10 text-center text-slate-400 text-xs">
-                                        No <span class="font-semibold text-slate-600">{{ $type }}</span> equipment found{{ $location ? ' at ' . strtoupper($location) : '' }}.
+                                        No <span class="font-semibold text-slate-600">{{ $type }}</span> equipment found{{ $currentLocation ? ' at ' . $currentLocation : '' }}.
                                     </td>
                                 </tr>
                             @endforelse

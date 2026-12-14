@@ -135,25 +135,25 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">Name <span class="text-red-500">*</span></label>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Full Name <span class="text-red-500">*</span></label>
                     <input type="text" name="user_name" required value="{{ old('user_name') }}"
                         class="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-700 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">Email (Personal) <span class="text-red-500">*</span></label>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Email Address (Personal) <span class="text-red-500">*</span></label>
                     <input type="email" name="user_email" required value="{{ old('user_email') }}" placeholder="name@gmail.com"
                         class="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-700 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none">
                 </div>
 
                 <div> 
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">NMUC Email <span class="text-red-500">*</span></label>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Microsoft Address <span class="text-red-500">*</span></label>
                     <input type="email" name="nmuc_email" required value="{{ old('nmuc_email') }}" placeholder="name@nmuc.edu.my / name@student.nmuc.edu.my"
                         class="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-700 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none">
                 </div>
 
                 <div> 
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">Student ID <span class="text-red-500">*</span></label>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Student ID / Staff ID <span class="text-red-500">*</span></label>
                     <input type="text" name="id" required value="{{ old('id') }}"
                         class="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-700 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none">
                 </div>

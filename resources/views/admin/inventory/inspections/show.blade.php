@@ -18,7 +18,7 @@
         <div class="flex items-center gap-2">
             <a href="{{ route($routePrefix . '.export.single', $session->id) }}"
                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-2xs">
-                <i class="fa-solid fa-file-csv"></i> Export CSV
+                <i class="fa-solid fa-file-excel"></i> Export Excel
             </a>
         </div>
     </div>
@@ -161,7 +161,7 @@
                         <div class="flex items-center gap-2">
                             @if(!empty($session->checker_name))
                                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-bold text-[10px] flex items-center gap-1">
-                                    <i class="fa-solid fa-circle-check"></i> Checked
+                                    Checked
                                 </span>
 
                                 @if(empty($session->verified_at) && !$isSuperAdmin)
@@ -232,7 +232,7 @@
                         <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">VERIFIED BY:</span>
                         @if(!empty($session->verifier_name))
                             <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-bold text-[10px] flex items-center gap-1">
-                                <i class="fa-solid fa-shield-check"></i> Verified
+                                Verified
                             </span>
                         @else
                             <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-600 font-bold text-[10px]">

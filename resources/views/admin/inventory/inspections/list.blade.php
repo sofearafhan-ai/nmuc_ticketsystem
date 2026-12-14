@@ -127,7 +127,7 @@
                     <div class="flex flex-col sm:flex-row items-center gap-3">
                         <div class="relative flex-1 w-full">
                             <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search Doc ID, Revision, or Location..."
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search..."
                                    class="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:ring-2 focus:ring-orange-500 transition focus:bg-white">
                         </div>
 
@@ -137,7 +137,7 @@
                                 <i class="fa-solid fa-filter"></i> Filter
                             </button>
 
-                            @if(request()->hasAny(['search', 'location']))
+                            @if(request()->hasAny(['search']))
                                 <a href="{{ route($routePrefix . '.list', ['type' => $selectedType]) }}"
                                    class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5"
                                    title="Reset Filters">
@@ -145,18 +145,6 @@
                                 </a>
                             @endif
                         </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-3 pt-1">
-                        <select name="location" onchange="this.form.submit()"
-                                class="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500 transition cursor-pointer">
-                            <option value="">All Locations</option>
-                            @foreach($availableLocations as $loc)
-                                <option value="{{ $loc }}" {{ request('location') == $loc ? 'selected' : '' }}>
-                                    {{ $loc }}
-                                </option>
-                            @endforeach
-                        </select>
                     </div>
                 </form>
             </div>

@@ -14,13 +14,29 @@ class EquipmentInspectionController extends Controller
     public function index(Request $request)
     {
         $type = strtoupper($request->get('type', 'WINDOWS'));
-        $location = $request->get('location', '');
 
-        $locations = DB::table('inventories')
+        $defaultLocations = [
+            'WINDOWS'     => 'COMPUTER LAB WINDOWS',
+            'IMAC'        => 'COMPUTER LAB IMAC',
+            'SERVER ROOM' => 'SERVER ROOM',
+        ];
+
+        $location = $request->has('location')
+            ? $request->get('location', '')
+            : ($defaultLocations[$type] ?? '');
+
+        $dbLocations = DB::table('inventories')
             ->whereNotNull('item_location')
             ->where('item_location', '!=', '')
             ->distinct()
             ->pluck('item_location');
+
+        $allLocations = $dbLocations
+            ->merge(['COMPUTER LAB WINDOWS', 'COMPUTER LAB IMAC', 'SERVER ROOM'])
+            ->map(fn ($loc) => strtoupper(trim($loc)))
+            ->unique()
+            ->sort()
+            ->values();
 
         $query = DB::table('inventories')
             ->where('item_status', 'Active')
@@ -30,7 +46,13 @@ class EquipmentInspectionController extends Controller
             });
 
         if (!empty($location)) {
-            $query->where('item_location', 'like', "%{$location}%");
+            $locUpper = strtoupper(trim($location));
+            $query->where(function ($q) use ($locUpper) {
+                $q->where('item_location', 'like', "%{$locUpper}%");
+                if (in_array($locUpper, ['COMPUTER LAB WINDOWS', 'COMPUTER LAB IMAC'])) {
+                    $q->orWhere('item_location', 'like', '%COMPUTER LAB%');
+                }
+            });
         }
 
         $assets = $query->orderBy('item_name')->get();
@@ -40,7 +62,7 @@ class EquipmentInspectionController extends Controller
             $serverChecklist = [
                 'Ensure digital thermometer in server room is working.',
                 'Ensure windows updated is enable.',
-                'Ensure server room air Cond is working properly.',
+                'Ensure server room air Condition is working properly.',
                 'Ensure server Wi-Fi and LAN is functionality.',
                 'Ensure CCTV are in good condition and functionality.',
             ];
@@ -50,7 +72,7 @@ class EquipmentInspectionController extends Controller
             'assets',
             'type',
             'location',
-            'locations',
+            'allLocations',
             'serverChecklist'
         ));
     }
@@ -69,7 +91,9 @@ class EquipmentInspectionController extends Controller
             'items'           => 'required|array',
         ]);
 
-        DB::transaction(function () use ($request) {
+        $type = strtoupper(trim($request->type));
+
+        DB::transaction(function () use ($request, $type) {
             $sessionId = DB::table('inspection_sessions')->insertGetId([
                 'doc_id'          => strtoupper(trim($request->doc_id)),
                 'revision'        => trim($request->revision),
@@ -77,7 +101,7 @@ class EquipmentInspectionController extends Controller
                 'inspection_date' => $request->inspection_date,
                 'inspection_time' => $request->inspection_time,
                 'end_time'        => $request->end_time ?? null,
-                'type'            => strtoupper($request->type),
+                'type'            => $type,
                 'location'        => strtoupper(trim($request->location)),
                 'inspected_by'    => Auth::id(),
                 'created_at'      => now(),
@@ -85,25 +109,38 @@ class EquipmentInspectionController extends Controller
             ]);
 
             foreach ($request->items as $row) {
+                $lan      = !empty($row['lan_connectivity']) ? 1 : 0;
+                $keyboard = !empty($row['keyboard']) ? 1 : 0;
+                $mouse    = !empty($row['mouse']) ? 1 : 0;
+                $cable    = !empty($row['cable']) ? 1 : 0;
+
+                if ($type === 'SERVER ROOM') {
+                    $remarks = $lan ? 'COMPLETED' : 'INCOMPLETED';
+                } else {
+                    $remarks = ($lan && $keyboard && $mouse && $cable)
+                        ? 'COMPLETED'
+                        : ($row['remarks'] ?? 'INCOMPLETED');
+                }
+
                 DB::table('inspection_session_items')->insert([
                     'session_id'       => $sessionId,
                     'item_id'          => $row['item_id'] ?? null,
                     'item_name'        => $row['item_name'],
                     'serial_number'    => $row['serial_number'] ?? '-',
-                    'lan_connectivity' => !empty($row['lan_connectivity']) ? 1 : 0,
-                    'keyboard'         => !empty($row['keyboard']) ? 1 : 0,
-                    'mouse'            => !empty($row['mouse']) ? 1 : 0,
-                    'cable'            => !empty($row['cable']) ? 1 : 0,
+                    'lan_connectivity' => $lan,
+                    'keyboard'         => $keyboard,
+                    'mouse'            => $mouse,
+                    'cable'            => $cable,
                     'condition'        => $row['condition'] ?? null,
-                    'remarks'          => $row['remarks'] ?? 'INCOMPLETED',
+                    'remarks'          => $remarks,
                     'created_at'       => now(),
                     'updated_at'       => now(),
                 ]);
             }
         });
 
-        return redirect()->route('admin.inspections.list', ['type' => strtoupper($request->type)])
-            ->with('success', "Inspection report ({$request->type} - {$request->location}) has been saved!");
+        return redirect()->route('admin.inspections.list', ['type' => $type])
+            ->with('success', "Inspection report ({$type} - {$request->location}) has been saved!");
     }
 
     public function list(Request $request)
