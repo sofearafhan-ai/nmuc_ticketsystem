@@ -134,7 +134,7 @@
             <div class="p-5 bg-white">
             <form action="{{ route('superadmin.inventory.index') }}" method="GET" class="space-y-4">
 
-                <form action="{{ route('superadmin.inventory.index') }}" method="GET">
+                <form action="{{ route('superadmin.inventory.index') }}" method="GET" class="space-y-4">
                     @if(request('department'))
                         <input type="hidden" name="department" value="{{ request('department') }}">
                     @endif
@@ -158,7 +158,7 @@
                                 <span>Export Excel</span>
                             </a>
 
-                            @if(request()->hasAny(['search', 'status']))
+                            @if(request()->hasAny(['search', 'type', 'status']))
                                 <a href="{{ route('superadmin.inventory.index', request()->only('department')) }}" 
                                 class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5"
                                 title="Reset Filters">
@@ -167,17 +167,31 @@
                             @endif
                         </div>
                     </div>
-        
-                <div class="grid grid-cols-1 sm:grid-cols-1 gap-3 pt-1">
 
-                    <select name="status" onchange="this.form.submit()" class="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500 transition cursor-pointer">
-                        <option value="">All Statuses</option>
-                        <option value="Active" {{ request('status') == 'Active' ? 'selected' : '' }}>Active</option>
-                        <option value="Inactive" {{ request('status') == 'Inactive' ? 'selected' : '' }}>Inactive</option>
-                    </select>
-                </div>
+                    <hr class="border-slate-100">
 
-            </form>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Type</label>
+                            <select name="type" onchange="this.form.submit()" 
+                                    class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:ring-2 focus:ring-orange-500 outline-none transition cursor-pointer">
+                                <option value="">All Type</option>
+                                <option value="Windows" {{ request('type') == 'Windows' ? 'selected' : '' }}>Windows</option>
+                                <option value="IMAC" {{ request('type') == 'IMAC' ? 'selected' : '' }}>IMAC</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Status</label>
+                            <select name="status" onchange="this.form.submit()" 
+                                    class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:ring-2 focus:ring-orange-500 outline-none transition cursor-pointer">
+                                <option value="">All Statuses</option>
+                                <option value="Active" {{ request('status') == 'Active' ? 'selected' : '' }}>Active</option>
+                                <option value="Inactive" {{ request('status') == 'Inactive' ? 'selected' : '' }}>Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">

@@ -150,7 +150,6 @@
 
         <div class="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
 
-            {{-- CHECKED BY --}}
             <div x-data="{ editingChecker: {{ empty($session->checker_name) ? 'true' : 'false' }} }"
                  class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-5">
                 
@@ -225,7 +224,6 @@
                 </div>
             </div>
 
-            {{-- VERIFIED BY --}}
             <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-5">
                 <div>
                     <div class="flex items-center justify-between">

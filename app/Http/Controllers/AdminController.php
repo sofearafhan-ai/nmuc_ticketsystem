@@ -32,7 +32,7 @@ class AdminController extends Controller
         return Excel::download(new InventoryExport($request), $fileName);
     }
 
-    public function dashboard()
+    public function dashboard(Request $request)
     {
         $user = Auth::user();
         $adminDept = $user->department ?? 'IT';
@@ -110,13 +110,41 @@ class AdminController extends Controller
             $unassignedQuery->where('department_id', $deptId);
         }
 
-        $recentTickets = $unassignedQuery->latest()->take(5)->get();
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $cleanId = str_ireplace(['#TC-', '#'], '', $search);
+
+            $unassignedQuery->where(function ($q) use ($search, $cleanId) {
+                $q->where('ticket_id', 'like', "%{$cleanId}%")
+                  ->orWhere('title', 'like', "%{$search}%")
+                  ->orWhere('user_name', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('category')) {
+            $unassignedQuery->where('category', $request->category);
+        }
+
+        if ($request->filled('type')) {
+            $unassignedQuery->where('type', $request->type);
+        }
+
+        if ($request->filled('priority')) {
+            $unassignedQuery->where('priority', $request->priority);
+        }
+
+        $hasFilter = $request->hasAny(['search', 'category', 'type', 'priority']) &&
+                     collect($request->only(['search', 'category', 'type', 'priority']))->filter()->isNotEmpty();
+
+        $recentTickets = $unassignedQuery->latest()
+            ->paginate(10)
+            ->withQueryString();
 
         return view('admin.dashboard', compact(
-            'deptTicketStats', 
+            'deptTicketStats',
             'myTicketStats',
-            'inventoryStats', 
-            'adminDept', 
+            'inventoryStats',
+            'adminDept',
             'recentTickets',
             'activeMonthly',
             'inactiveMonthly',
@@ -866,9 +894,13 @@ class AdminController extends Controller
             });
         }
 
-        if ($request->filled('category')) {
-            $query->where('item_category', $request->category);
-        }
+        if ($request->filled('type')) {
+            $type = $request->type;
+            $query->where(function ($q) use ($type) {
+            $q->where('item_type', 'like', "%{$type}%")
+              ->orWhere('item_name', 'like', "%{$type}%");
+        });
+    }
 
         if ($request->filled('status')) {
             $query->where('item_status', $request->status);

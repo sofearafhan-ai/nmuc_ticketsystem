@@ -100,7 +100,7 @@ class EquipmentInspectionController extends Controller
                 'doc_date'        => $request->doc_date,
                 'inspection_date' => $request->inspection_date,
                 'inspection_time' => $request->inspection_time,
-                'end_time'        => $request->end_time ?? null,
+                'end_time'        => $type === 'SERVER ROOM' ? now()->format('H:i') : ($request->end_time ?? null),
                 'type'            => $type,
                 'location'        => strtoupper(trim($request->location)),
                 'inspected_by'    => Auth::id(),

@@ -17,7 +17,23 @@
         </div>
     @endif
 
+    @php
+        $isServerRoom = strtoupper($type) === 'SERVER ROOM';
+        $defaultDocId = $isServerRoom ? 'NMUC-IT-03-F01' : 'NMUC-IT-03-F05';
+        $defaultRevision = $isServerRoom ? '03' : '04';
+
+        $defaultLocations = [
+            'WINDOWS'     => 'COMPUTER LAB WINDOWS',
+            'IMAC'        => 'COMPUTER LAB IMAC',
+            'SERVER ROOM' => 'SERVER ROOM',
+        ];
+        $currentLocation = !empty($location)
+            ? strtoupper(trim((string) $location))
+            : ($defaultLocations[strtoupper($type)] ?? '');
+    @endphp
+
     <form action="{{ route('admin.inspections.store') }}" method="POST"
+          onsubmit="const endInput = document.getElementById('end_time_input'); if (endInput) { const d = new Date(); endInput.value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }"
           class="bg-white p-6 sm:p-8 rounded-2xl shadow-2xs border border-slate-200/80 space-y-5">
         @csrf
         <input type="hidden" name="type" value="{{ $type }}">
@@ -26,12 +42,12 @@
             <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl px-4 py-3 space-y-2 text-xs">
                 <div class="flex items-center gap-2">
                     <span class="font-bold text-slate-600 w-20 text-[11px] uppercase tracking-wider">DOC ID:</span>
-                    <input type="text" name="doc_id" value="{{ old('doc_id') }}" required
+                    <input type="text" name="doc_id" value="{{ old('doc_id', $defaultDocId) }}" required
                            class="w-44 px-3 py-1 bg-white border border-slate-200 rounded-full text-center font-semibold text-slate-700 text-[11px] uppercase outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 transition">
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="font-bold text-slate-600 w-20 text-[11px] uppercase tracking-wider">REVISION:</span>
-                    <input type="text" name="revision" value="{{ old('revision') }}" required
+                    <input type="text" name="revision" value="{{ old('revision', $defaultRevision) }}" required
                            class="w-44 px-3 py-1 bg-white border border-slate-200 rounded-full text-center font-semibold text-slate-700 text-[11px] outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 transition">
                 </div>
                 <div class="flex items-center gap-2">
@@ -53,17 +69,6 @@
                 @endif
             </h1>
         </div>
-
-        @php
-            $defaultLocations = [
-                'WINDOWS'     => 'COMPUTER LAB WINDOWS',
-                'IMAC'        => 'COMPUTER LAB IMAC',
-                'SERVER ROOM' => 'SERVER ROOM',
-            ];
-            $currentLocation = !empty($location)
-                ? strtoupper(trim((string) $location))
-                : ($defaultLocations[strtoupper($type)] ?? '');
-        @endphp
 
         @if($type === 'SERVER ROOM')
             <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
@@ -100,8 +105,8 @@
 
                         <div class="flex items-center gap-2">
                             <span class="font-bold text-slate-600 w-24 text-[11px] uppercase tracking-wider">END TIME:</span>
-                            <input type="time" name="end_time" value="{{ now()->addMinutes(30)->format('H:i') }}" required
-                                   class="w-44 px-4 py-1.5 bg-white border border-slate-200 rounded-full text-center font-semibold text-slate-700 text-[11px] outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 transition">
+                            <input type="time" id="end_time_input" name="end_time" value="{{ now()->format('H:i') }}" readonly
+                                   class="w-44 px-4 py-1.5 bg-slate-100 border border-slate-200 rounded-full text-center font-semibold text-slate-500 text-[11px] outline-none cursor-not-allowed">
                         </div>
                     </div>
                 </div>
@@ -111,7 +116,7 @@
                 $checklistItems = collect(!empty($serverChecklist) ? $serverChecklist : [
                     'Ensure digital thermometer in server room is working.',
                     'Ensure windows updated is enable.',
-                    'Ensure server room air Condition is working properly.',
+                    'Ensure server room air Cond is working properly.',
                     'Ensure server Wi-Fi and LAN is functionality.',
                     'Ensure CCTV are in good condition and functionality.',
                 ])->map(fn($desc) => (object)['item_id' => null, 'item_name' => $desc]);
@@ -222,7 +227,6 @@
 
                 <div class="flex items-center gap-2 self-end md:self-center">
                     <button type="button"
-                            @click="$dispatch('tick-all-items')"
                             onclick="document.querySelectorAll('.inspect-checkbox').forEach(cb => { cb.checked = true; cb.dispatchEvent(new Event('change')); })"
                             class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl shadow-2xs transition cursor-pointer flex items-center gap-1.5">
                         <i class="fa-solid fa-check-double"></i> Tick All

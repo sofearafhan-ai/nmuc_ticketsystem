@@ -287,17 +287,14 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <!-- Attachment Button -->
                             <label class="p-2.5 text-slate-400 hover:text-orange-500 hover:bg-slate-100 rounded-xl transition cursor-pointer" title="Attach file or image">
                                 <i class="fa-solid fa-paperclip text-lg"></i>
                                 <input type="file" id="attachmentInputEdit" name="attachment" accept="image/*,.pdf,.doc,.docx" class="hidden">
                             </label>
 
-                            <!-- Input Message Field -->
                             <input type="text" name="message" required placeholder="Type a message..." 
                                    class="flex-1 bg-slate-100 border border-transparent focus:border-orange-500 focus:bg-white rounded-xl px-4 py-2.5 text-xs md:text-sm text-slate-800 outline-none transition">
 
-                            <!-- Send Button -->
                             <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-md flex items-center gap-2 cursor-pointer shrink-0">
                                 <span>Send</span>
                                 <i class="fa-solid fa-paper-plane text-[11px]"></i>
@@ -309,7 +306,6 @@
 
         </div>
 
-        <!-- RIGHT SIDE: Editable Ticket Information Form (Width 1/3) -->
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-5">
             
             <div class="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -323,12 +319,10 @@
                 </div>
             </div>
 
-            <!-- Ticket Information Update Form -->
             <form action="{{ route('admin.tickets.update', $activeId) }}" method="POST" class="space-y-4">
                 @csrf
                 @method('PUT')
 
-                <!-- Category -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Category</label>
                     <select name="category" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -338,7 +332,6 @@
                     </select>
                 </div>
 
-                <!-- Type -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Type</label>
                     <select name="type" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -348,7 +341,6 @@
                     </select>
                 </div>
 
-                <!-- Status -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Status</label>
                     <select name="status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -358,7 +350,6 @@
                     </select>
                 </div>
 
-                <!-- Priority -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Priority</label>
                     <select name="priority" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -368,7 +359,6 @@
                     </select>
                 </div>
 
-                <!-- Incident Location -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Incident Location</label>
                     <div class="relative">
@@ -378,7 +368,6 @@
                     </div>
                 </div>
 
-                <!-- Dropdown Department -->
                 <div>
                     <label for="department_select" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Department</label>
                     <select name="department_id" id="department_select" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -419,17 +408,14 @@
 
 </div>
 
-<!-- Client-side Script -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     
-    // Auto Scroll Chat
     const scrollContainer = document.getElementById('editMessageScrollContainer');
     if (scrollContainer) {
         scrollContainer.scrollTop = scrollContainer.scrollHeight;
     }
-    
-    // File Preview Handler
+
     const fileInput = document.getElementById('attachmentInputEdit');
     const filePreviewContainer = document.getElementById('filePreviewContainerEdit');
     const fileNameDisplay = document.getElementById('fileNameDisplayEdit');
@@ -453,7 +439,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Filter PIC options by Department selection
     const deptSelect = document.getElementById('department_select');
     const picSelect = document.getElementById('pic_select');
 

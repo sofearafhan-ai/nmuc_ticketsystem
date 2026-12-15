@@ -57,7 +57,7 @@
                        <i class="fa-solid fa-file-excel"></i> Export Excel
                     </a>
 
-                    @if(request()->hasAny(['search', 'status']))
+                    @if(request()->hasAny(['search', 'type', 'status']))
                         <a href="{{ route('admin.inventory.index') }}" 
                            class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl transition flex items-center gap-1.5"
                            title="Reset Filters">
@@ -69,8 +69,18 @@
 
             <hr class="border-slate-100">
 
-            <div class="grid grid-cols-1 sm:grid-cols-1 gap-3 pt-1">
+            <div class="grid grid-cols-2 sm:grid-cols-2 gap-3 pt-1">
 
+                <div>
+                    <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Type</label>
+                    <select name="type" onchange="this.form.submit()" 
+                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:ring-2 focus:ring-orange-500 outline-none transition cursor-pointer">
+                        <option value="">All Type</option>
+                        <option value="Windows" {{ request('type') == 'Windows' ? 'selected' : '' }}>Windows</option>
+                        <option value="IMAC" {{ request('type') == 'IMAC' ? 'selected' : '' }}>IMAC</option>
+                    </select>
+                </div>
+                
                 <div>
                     <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Status</label>
                     <select name="status" onchange="this.form.submit()" 

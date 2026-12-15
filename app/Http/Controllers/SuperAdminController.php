@@ -27,7 +27,7 @@ class SuperAdminController extends Controller
         return Excel::download(new UserExport($request), $fileName);
     }
 
-    public function dashboard()
+    public function dashboard(Request $request)
     {
         $ticketStats = [
             'new'        => Ticket::where('status', 'New')->count(),
@@ -46,23 +46,53 @@ class SuperAdminController extends Controller
         $userStats = [
             'total'       => User::count(),
             'admins'      => User::whereIn('role', ['Admin', 'Super Admin'])->count(),
-            'user'       => User::where('role', 'Authentication User')->count(),
+            'user'        => User::where('role', 'User')->count(),
             'departments' => Department::count(),
         ];
 
-       $recentTickets = Ticket::with(['department', 'user'])
-        ->where(function($q) {
+        $unassignedQuery = Ticket::with('department')->where(function ($q) {
             $q->whereNull('pic')->orWhere('pic', '');
-        })
-        ->latest()
-        ->take(10)
-        ->get();
+        });
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $cleanId = str_ireplace(['#TC-', '#'], '', $search);
+
+            $unassignedQuery->where(function ($q) use ($search, $cleanId) {
+                $q->where('ticket_id', 'like', "%{$cleanId}%")
+                ->orWhere('title', 'like', "%{$search}%")
+                ->orWhere('user_name', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('department')) {
+            $unassignedQuery->where('department_id', $request->department);
+        }
+
+        if ($request->filled('category')) {
+            $unassignedQuery->where('category', $request->category);
+        }
+
+        if ($request->filled('type')) {
+            $unassignedQuery->where('type', $request->type);
+        }
+
+        if ($request->filled('priority')) {
+            $unassignedQuery->where('priority', $request->priority);
+        }
+
+        $recentTickets = $unassignedQuery->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        $departments = Department::all();
 
         return view('superadmin.dashboard', compact(
             'ticketStats',
             'inventoryStats',
             'userStats',
-            'recentTickets'
+            'recentTickets',
+            'departments'
         ));
     }
 
@@ -327,7 +357,7 @@ class SuperAdminController extends Controller
         }
 
        Ticket::create([
-            'ticket_id'     => 'TK-' . strtoupper(uniqid()),
+            'ticket_id'     => 'TC-' . strtoupper(uniqid()),
             'user_id'       => Auth::id(),
             'user_name'     => $request->user_name,
             'user_email'    => $request->user_email,
@@ -488,7 +518,7 @@ class SuperAdminController extends Controller
 
         $categories = ['Hardware', 'Software', 'Network', 'Facility', 'Others'];
         $types      = ['Incident', 'Request'];
-        $statuses   = ['New', 'Processing', 'Pending', 'Closed'];
+        $statuses   = ['New', 'Processing', 'Pending', 'Close'];
         $priorities = ['Low', 'Medium', 'High', 'Urgent'];
 
         $departments = Department::all();
@@ -587,7 +617,7 @@ class SuperAdminController extends Controller
                     } elseif ($ticket->status === 'Pending') {
                         $statusBg    = '#fef3c7';
                         $statusColor = '#b45309';
-                    } elseif (in_array($ticket->status, ['Close', 'Closed'])) {
+                    } elseif (in_array($ticket->status, ['Close'])) {
                         $statusBg    = '#fee2e2';
                         $statusColor = '#b91c1c';
                     }
@@ -904,6 +934,14 @@ class SuperAdminController extends Controller
                 });
             });
         }
+
+        if ($request->filled('type')) {
+            $type = $request->type;
+            $query->where(function ($q) use ($type) {
+            $q->where('item_type', 'like', "%{$type}%")
+              ->orWhere('item_name', 'like', "%{$type}%");
+        });
+    }
 
         if ($request->filled('status')) {
             $query->where('item_status', $request->status);
