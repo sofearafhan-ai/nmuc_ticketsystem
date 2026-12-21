@@ -17,82 +17,96 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
 
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-            <div class="space-y-1">
-                <span class="text-xs font-bold uppercase text-slate-400 tracking-wider">Total Tickets</span>
-                <h3 class="text-2xl font-extrabold text-slate-800">{{ $ticketStats['total'] ?? 0 }}</h3>
-                <p class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-layer-group"></i> All Departments
-                </p>
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-5">
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h3 class="font-bold text-slate-800 text-base">Tickets by Department</h3>
+
+                    <form action="{{ route('superadmin.dashboard') }}" method="GET" class="shrink-0">
+                        @foreach(request()->except('chart_year') as $key => $value)
+                            @if(!is_array($value))
+                                <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                            @endif
+                        @endforeach
+                        <select name="chart_year" onchange="this.form.submit()"
+                                class="text-xs font-semibold text-slate-600 bg-transparent border border-slate-200 rounded-xl px-3 py-1.5 outline-none cursor-pointer hover:bg-slate-50 transition">
+                            @foreach(($availableYears ?? [date('Y')]) as $year)
+                                <option value="{{ $year }}" {{ ($selectedYear ?? date('Y')) == $year ? 'selected' : '' }}>
+                                    {{ $year }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </form>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-orange-100 text-orange-500 flex items-center justify-center text-xl shadow-inner">
-                <i class="fa-solid fa-ticket"></i>
+
+            <div class="relative w-full h-64">
+                <canvas id="departmentTicketsChart"></canvas>
             </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1" id="departmentChartLegend"></div>
         </div>
 
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-            <div class="space-y-1">
-                <span class="text-xs font-bold uppercase text-slate-400 tracking-wider">Total Users</span>
-                <h3 class="text-2xl font-extrabold text-slate-800">{{ $userStats['total'] ?? 0 }}</h3>
-                <p class="text-[11px] text-purple-600 font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-user-shield"></i> {{ $userStats['admins'] ?? 0 }} Admins / {{ $userStats['user'] ?? 0 }} User
-                </p>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-xl shadow-inner">
-                <i class="fa-solid fa-users"></i>
-            </div>
-        </div>
+        <div class="grid grid-cols-2 gap-4 h-full">
 
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-            <div class="space-y-1">
-                <span class="text-xs font-bold uppercase text-slate-400 tracking-wider">Total Assets</span>
-                <h3 class="text-2xl font-extrabold text-slate-800">{{ $inventoryStats['total'] ?? 0 }}</h3>
-                <p class="text-[11px] text-blue-600 font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-box"></i> {{ $inventoryStats['active'] ?? 0 }} Active Items
-                </p>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2.5">
+                <div class="w-12 h-12 rounded-2xl bg-orange-100 text-orange-500 flex items-center justify-center text-xl shadow-inner">
+                    <i class="fa-solid fa-ticket"></i>
+                </div>
+                <div class="space-y-1">
+                    <span class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">Total Ticket</span>
+                    <h3 class="text-3xl font-extrabold text-slate-800">{{ $ticketStats['total'] ?? 0 }}</h3>
+                    <p class="text-[11px] text-emerald-600 font-semibold flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-layer-group"></i> All Departments
+                    </p>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-500 flex items-center justify-center text-xl shadow-inner">
-                <i class="fa-solid fa-boxes-stacked"></i>
-            </div>
-        </div>
 
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-            <div class="space-y-1">
-                <span class="text-xs font-bold uppercase text-slate-400 tracking-wider">Departments</span>
-                <h3 class="text-2xl font-extrabold text-slate-800">{{ $userStats['departments'] ?? 0 }}</h3>
-                <p class="text-[11px] text-amber-600 font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-sitemap"></i> System Managed
-                </p>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2.5">
+                <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-xl shadow-inner">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div class="space-y-1">
+                    <span class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">Total Users</span>
+                    <h3 class="text-3xl font-extrabold text-slate-800">{{ $userStats['total'] ?? 0 }}</h3>
+                    <p class="text-[11px] text-purple-600 font-semibold">
+                        {{ $userStats['admins'] ?? 0 }} Admins / {{ $userStats['user'] ?? 0 }} User
+                    </p>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-500 flex items-center justify-center text-xl shadow-inner">
-                <i class="fa-solid fa-building"></i>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2.5">
+                <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-500 flex items-center justify-center text-xl shadow-inner">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                </div>
+                <div class="space-y-1">
+                    <span class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">Total Assets</span>
+                    <h3 class="text-3xl font-extrabold text-slate-800">{{ $inventoryStats['total'] ?? 0 }}</h3>
+                    <p class="text-[11px] text-blue-600 font-semibold flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-box"></i> {{ $inventoryStats['active'] ?? 0 }} Active Items
+                    </p>
+                </div>
             </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2.5">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-500 flex items-center justify-center text-xl shadow-inner">
+                    <i class="fa-solid fa-building"></i>
+                </div>
+                <div class="space-y-1">
+                    <span class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">Department</span>
+                    <h3 class="text-3xl font-extrabold text-slate-800">{{ $userStats['departments'] ?? 0 }}</h3>
+                    <p class="text-[11px] text-amber-600 font-semibold flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-sitemap"></i> System Managed
+                    </p>
+                </div>
+            </div>
+
         </div>
 
     </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl text-center">
-            <span class="text-xs font-bold text-emerald-700 uppercase">New Tickets</span>
-            <div class="text-xl font-extrabold text-emerald-900 mt-1">{{ $ticketStats['new'] ?? 0 }}</div>
-        </div>
-        <div class="bg-blue-50 border border-blue-200 p-4 rounded-2xl text-center">
-            <span class="text-xs font-bold text-blue-700 uppercase">Processing</span>
-            <div class="text-xl font-extrabold text-blue-900 mt-1">{{ $ticketStats['processing'] ?? 0 }}</div>
-        </div>
-        <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl text-center">
-            <span class="text-xs font-bold text-amber-700 uppercase">Pending</span>
-            <div class="text-xl font-extrabold text-amber-900 mt-1">{{ $ticketStats['pending'] ?? 0 }}</div>
-        </div>
-        <div class="bg-red-50 border border-red-200 p-4 rounded-2xl text-center">
-            <span class="text-xs font-bold text-red-700 uppercase">Closed Tickets</span>
-            <div class="text-xl font-extrabold text-red-900 mt-1">{{ $ticketStats['close'] ?? 0 }}</div>
-        </div>
-    </div>
-
-    <!-- FILTER BOX (MACAM ADMIN) -->
     <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
         <form action="{{ route('superadmin.dashboard') }}" method="GET" class="space-y-4">
 
@@ -175,7 +189,6 @@
         </form>
     </div>
 
-    <!-- NEW UNASSIGNED TICKETS TABLE (MACAM ADMIN + PAGINATION 10) -->
     <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 space-y-4">
         <div class="flex justify-between items-center border-b pb-3">
             <div>
@@ -295,4 +308,101 @@
     </div>
 
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const canvas = document.getElementById('departmentTicketsChart');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    const labels = @json($chartLabels ?? []);
+    const datasets = @json($chartDatasets ?? []);
+
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: '#0f172a',
+                    titleColor: '#ffffff',
+                    bodyColor: '#e2e8f0',
+                    padding: 12,
+                    cornerRadius: 10,
+                    boxPadding: 6,
+                    usePointStyle: true
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        display: false
+                    },
+                    border: {
+                        display: false
+                    },
+                    ticks: {
+                        color: '#64748b',
+                        font: {
+                            size: 11,
+                            weight: '500'
+                        },
+                        padding: 10
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    border: {
+                        display: false
+                    },
+                    grid: {
+                        color: '#f1f5f9'
+                    },
+                    ticks: {
+                        color: '#64748b',
+                        font: {
+                            size: 11
+                        },
+                        precision: 0,
+                        padding: 10
+                    }
+                }
+            }
+        }
+    });
+
+    const legendContainer = document.getElementById('departmentChartLegend');
+    if (legendContainer && datasets.length > 0) {
+        datasets.forEach((ds, index) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-2xs';
+            btn.innerHTML = `<span class="w-3 h-3 rounded-sm shrink-0" style="background-color: ${ds.borderColor};"></span><span>${ds.label}</span>`;
+
+            btn.addEventListener('click', function () {
+                const isVisible = chart.isDatasetVisible(index);
+                chart.setDatasetVisibility(index, !isVisible);
+                chart.update();
+                btn.classList.toggle('opacity-40', isVisible);
+                btn.classList.toggle('line-through', isVisible);
+            });
+
+            legendContainer.appendChild(btn);
+        });
+    }
+});
+</script>
 @endsection

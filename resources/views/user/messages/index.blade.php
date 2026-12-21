@@ -213,39 +213,82 @@
                     $ticketMainAttachment = $activeTicket->image ?? $activeTicket->image_path ?? null;
                     $activeDisplayNo = (str_starts_with($activeId, '#') ? '' : '#TC-') . $activeId;
                     $isTicketClosed = in_array($activeTicket->status ?? '', ['Close', 'Closed']);
+
+                    $openDateFormatted = !empty($activeTicket->created_at)
+                        ? \Carbon\Carbon::parse($activeTicket->created_at)->format('d M Y, h:i A')
+                        : (!empty($activeTicket->date) ? \Carbon\Carbon::parse($activeTicket->date)->format('d M Y') : '-');
+
+                    $closeDateFormatted = '-';
+                    if ($isTicketClosed) {
+                        if (!empty($activeTicket->closed_at)) {
+                            $closeDateFormatted = \Carbon\Carbon::parse($activeTicket->closed_at)->format('d M Y, h:i A');
+                        } elseif (!empty($activeTicket->updated_at)) {
+                            $closeDateFormatted = \Carbon\Carbon::parse($activeTicket->updated_at)->format('d M Y, h:i A');
+                        }
+                    }
+
+                    $dueDateFormatted = !empty($activeTicket->due_date)
+                        ? \Carbon\Carbon::parse($activeTicket->due_date)->format('d M Y')
+                        : '-';
+
+                    $isOverdue = !empty($activeTicket->due_date)
+                        && \Carbon\Carbon::parse($activeTicket->due_date)->isPast()
+                        && !$isTicketClosed;
                 @endphp
 
-                <div class="px-4 md:px-6 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shadow-2xs shrink-0">
-                    <div class="flex items-center gap-3 w-full min-w-0">
-                        
-                        <a href="{{ route('messages.index', request()->only(['search', 'status', 'sort'])) }}" 
-                           class="md:hidden p-2 -ml-1 text-slate-500 hover:text-orange-500 hover:bg-slate-100 rounded-xl transition"
-                           title="Back to Ticket List">
-                            <i class="fa-solid fa-arrow-left text-base"></i>
-                        </a>
+                <!-- Active Chat Header + Info Bar (Open Ticket, Close Ticket, Due Date) -->
+                <div class="bg-white border-b border-slate-200 shadow-2xs shrink-0">
+                    <div class="px-4 md:px-6 py-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-3 w-full min-w-0">
+                            
+                            <a href="{{ route('messages.index', request()->only(['search', 'status', 'sort'])) }}" 
+                               class="md:hidden p-2 -ml-1 text-slate-500 hover:text-orange-500 hover:bg-slate-100 rounded-xl transition"
+                               title="Back to Ticket List">
+                                <i class="fa-solid fa-arrow-left text-base"></i>
+                            </a>
 
-                        <div class="w-9 h-9 md:w-10 md:h-10 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center text-xs md:text-sm shrink-0 shadow-xs">
-                            <i class="fa-solid fa-headset"></i>
-                        </div>
-                        
-                        <div class="flex-1 flex items-center justify-between gap-2 min-w-0">
-                            <div class="min-w-0">
-                                <h6 class="text-xs md:text-base font-bold text-slate-800 truncate">
-                                    {{ $activeDisplayNo }}
-                                </h6>
-                                <p class="text-[11px] md:text-xs text-slate-500 font-medium truncate">
-                                    {{ $activeTicket->title }}
-                                </p>
+                            <div class="w-9 h-9 md:w-10 md:h-10 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center text-xs md:text-sm shrink-0 shadow-xs">
+                                <i class="fa-solid fa-headset"></i>
                             </div>
+                            
+                            <div class="flex-1 flex items-center justify-between gap-2 min-w-0">
+                                <div class="min-w-0">
+                                    <h6 class="text-xs md:text-base font-bold text-slate-800 truncate">
+                                        {{ $activeDisplayNo }}
+                                    </h6>
+                                    <p class="text-[11px] md:text-xs text-slate-500 font-medium truncate">
+                                        {{ $activeTicket->title }}
+                                    </p>
+                                </div>
 
-                            <span class="px-2.5 py-0.5 md:px-3 md:py-1 rounded-full font-bold text-[10px] md:text-xs shrink-0 shadow-2xs
-                                @if(($activeTicket->status ?? '') == 'New') bg-emerald-100 text-emerald-700 border border-emerald-200
-                                @elseif(($activeTicket->status ?? '') == 'Processing') bg-blue-100 text-blue-700 border border-blue-200
-                                @elseif(($activeTicket->status ?? '') == 'Pending') bg-amber-100 text-amber-700 border border-amber-200
-                                @elseif($isTicketClosed) bg-red-100 text-red-700 border border-red-200
-                                @else bg-slate-100 text-slate-700 border border-slate-200 @endif">
-                                {{ $activeTicket->status }}
-                            </span>
+                                <span class="px-2.5 py-0.5 md:px-3 md:py-1 rounded-full font-bold text-[10px] md:text-xs shrink-0 shadow-2xs
+                                    @if(($activeTicket->status ?? '') == 'New') bg-emerald-100 text-emerald-700 border border-emerald-200
+                                    @elseif(($activeTicket->status ?? '') == 'Processing') bg-blue-100 text-blue-700 border border-blue-200
+                                    @elseif(($activeTicket->status ?? '') == 'Pending') bg-amber-100 text-amber-700 border border-amber-200
+                                    @elseif($isTicketClosed) bg-red-100 text-red-700 border border-red-200
+                                    @else bg-slate-100 text-slate-700 border border-slate-200 @endif">
+                                    {{ $activeTicket->status }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 divide-x divide-slate-200 border-t border-slate-200 bg-slate-50/70 text-center">
+                        <div class="px-3 py-2.5">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Open Ticket</div>
+                            <div class="text-[11px] md:text-xs font-semibold text-slate-800 mt-0.5 truncate">{{ $openDateFormatted }}</div>
+                        </div>
+
+                        <div class="px-3 py-2.5">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Close Ticket</div>
+                            <div class="text-[11px] md:text-xs font-semibold text-slate-800 mt-0.5 truncate">{{ $closeDateFormatted }}</div>
+                        </div>
+
+                        <div class="px-3 py-2.5">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Due Date</div>
+                            <div class="text-[11px] md:text-xs font-semibold mt-0.5 truncate {{ $isOverdue ? 'text-red-600' : 'text-slate-800' }}">
+                                {{ $dueDateFormatted }}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -481,127 +524,71 @@
                     @else
                         <form action="{{ route('messages.reply', $activeId) }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-2">
                             @csrf
-
-                            <div id="filePreviewContainer" class="hidden items-center justify-between bg-orange-50/80 px-3 py-2 rounded-xl border border-orange-200 text-xs text-orange-800">
-                                <div class="flex items-center gap-2 truncate pr-2">
-                                    <i id="attachmentTypeIcon" class="fa-solid fa-file text-orange-500"></i>
-                                    <span id="fileNameDisplay" class="font-semibold truncate">Selected file</span>
-                                </div>
-                                <button type="button" id="removeFileBtn" class="px-2 py-0.5 bg-red-100 hover:bg-red-200 text-red-600 rounded-lg text-xs font-bold transition cursor-pointer">
-                                    <i class="fa-solid fa-xmark"></i>
-                                </button>
+                            <div id="filePreviewContainer" class="hidden items-center justify-between bg-orange-50 px-3 py-1.5 rounded-lg border border-orange-200 text-xs text-orange-700">
+                                <span class="truncate flex items-center gap-1.5">
+                                    <i class="fa-solid fa-paperclip"></i>
+                                    <span id="fileNameDisplay">Selected file</span>
+                                </span>
+                                <button type="button" id="removeFileBtn" class="text-orange-500 hover:text-red-500 ml-2 font-bold">&times;</button>
                             </div>
 
                             <div class="flex items-center gap-2">
-                                <label for="attachmentInput" class="p-2.5 text-slate-500 hover:text-orange-500 hover:bg-slate-100 rounded-xl cursor-pointer transition shrink-0" title="Attach JPG, PNG, or PDF">
-                                    <i class="fa-solid fa-paperclip text-base"></i>
-                                    <input type="file" id="attachmentInput" name="attachment" accept=".jpg,.jpeg,.png,.pdf" class="hidden">
+                                <label class="p-2.5 text-slate-400 hover:text-orange-500 hover:bg-slate-100 rounded-xl transition cursor-pointer" title="Attach file or image">
+                                    <i class="fa-solid fa-paperclip text-lg"></i>
+                                    <input type="file" id="attachmentInput" name="attachment" accept="image/*,.pdf,.doc,.docx" class="hidden">
                                 </label>
 
-                                <input type="text" name="message" required placeholder="Type your reply here..." autocomplete="off"
-                                    class="flex-1 bg-slate-100/80 border border-transparent focus:border-orange-500 focus:bg-white rounded-xl px-4 py-2.5 text-xs md:text-sm text-slate-800 placeholder-slate-400 outline-none transition">
+                                <input type="text" name="message" required placeholder="Type a message..." 
+                                       class="flex-1 bg-slate-100 border border-transparent focus:border-orange-500 focus:bg-white rounded-xl px-4 py-2.5 text-xs md:text-sm text-slate-800 outline-none transition">
 
-                                <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-4 md:px-5 py-2.5 rounded-xl text-xs md:text-sm transition flex items-center gap-1.5 shadow-xs shrink-0 cursor-pointer">
+                                <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-md flex items-center gap-2 cursor-pointer shrink-0">
                                     <span>Send</span>
-                                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                                    <i class="fa-solid fa-paper-plane text-[11px]"></i>
                                 </button>
                             </div>
                         </form>
                     @endif
                 </div>
             @else
-                <div class="flex-1 flex flex-col items-center justify-center text-slate-400 p-8 text-center">
-                    <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-3">
-                        <i class="fa-regular fa-comments"></i>
-                    </div>
-                    <h4 class="text-sm font-bold text-slate-700">No Ticket Selected</h4>
-                    <p class="text-xs text-slate-400 mt-1 max-w-xs">Select a ticket from the left list to view messages and reply.</p>
+                <div class="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
+                    <i class="fa-regular fa-comments text-5xl mb-3 text-slate-300"></i>
+                    <p class="text-sm font-semibold text-slate-600">Select a ticket to view conversation</p>
                 </div>
             @endif
+
         </div>
     </div>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const msgContainer = document.getElementById('messageScrollContainer');
-    if (msgContainer) {
-        msgContainer.scrollTop = msgContainer.scrollHeight;
-    }
-
-    const searchInput = document.getElementById('chatSearchInput');
-    const chatItems = document.querySelectorAll('.chat-item');
-
-    if (searchInput) {
-        searchInput.addEventListener('input', function (e) {
-            const query = e.target.value.toLowerCase().trim();
-            chatItems.forEach(item => {
-                const searchData = item.getAttribute('data-search') || '';
-                item.style.display = searchData.includes(query) ? 'flex' : 'none';
-            });
-        });
+    const scrollContainer = document.getElementById('messageScrollContainer');
+    if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
     }
 
     const fileInput = document.getElementById('attachmentInput');
-    const filePreviewContainer = document.getElementById('filePreviewContainer');
+    const previewContainer = document.getElementById('filePreviewContainer');
     const fileNameDisplay = document.getElementById('fileNameDisplay');
-    const attachmentTypeIcon = document.getElementById('attachmentTypeIcon');
     const removeFileBtn = document.getElementById('removeFileBtn');
 
     if (fileInput) {
         fileInput.addEventListener('change', function () {
             if (this.files && this.files[0]) {
-                const file = this.files[0];
-                const fileName = file.name;
-                const ext = fileName.split('.').pop().toLowerCase();
-                const allowedExtensions = ['jpg', 'jpeg', 'png', 'pdf'];
-
-                if (!allowedExtensions.includes(ext)) {
-                    alert('File format not allowed! Please select only JPG, JPEG, PNG, or PDF files.');
-                    this.value = '';
-                    filePreviewContainer.classList.add('hidden');
-                    filePreviewContainer.classList.remove('flex');
-                    return;
-                }
-
-                if (attachmentTypeIcon) {
-                    attachmentTypeIcon.className = ext === 'pdf'
-                        ? 'fa-solid fa-file-pdf text-red-500'
-                        : 'fa-solid fa-image text-orange-500';
-                }
-
-                fileNameDisplay.textContent = fileName;
-                filePreviewContainer.classList.remove('hidden');
-                filePreviewContainer.classList.add('flex');
+                fileNameDisplay.textContent = this.files[0].name;
+                previewContainer.classList.remove('hidden');
+                previewContainer.classList.add('flex');
             }
         });
 
         if (removeFileBtn) {
             removeFileBtn.addEventListener('click', function () {
                 fileInput.value = '';
-                filePreviewContainer.classList.add('hidden');
-                filePreviewContainer.classList.remove('flex');
+                previewContainer.classList.add('hidden');
+                previewContainer.classList.remove('flex');
             });
         }
     }
-
-    function syncHelpdeskEmails() {
-        fetch("{{ route('helpdesk.sync.ajax') }}", {
-            method: "POST",
-            headers: {
-                "X-CSRF-TOKEN": "{{ csrf_token() }}",
-                "Accept": "application/json"
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            console.log('Email sync status:', data.status);
-        })
-        .catch(error => console.error('Sync error:', error));
-    }
-
-    syncHelpdeskEmails();
-    setInterval(syncHelpdeskEmails, 30000);
 });
 </script>
 @endsection

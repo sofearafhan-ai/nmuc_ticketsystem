@@ -28,6 +28,8 @@ class Ticket extends Model
         'status',
         'pic',
         'date',
+        'due_date',
+        'closed_at',
         'image',
     ];
 

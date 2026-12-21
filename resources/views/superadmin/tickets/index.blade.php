@@ -155,11 +155,13 @@
                             <th class="py-3 px-4 text-center">Title</th>
                             <th class="py-3 px-4 text-center truncate max-w-xs">Submitted By</th>
                             <th class="py-3 px-4 text-center">Category</th>
+                            <th class="py-3 px-4 text-center">Type</th>
                             <th class="py-3 px-4 text-center">Priority</th>
                             <th class="py-3 px-4 text-center">Status</th>
                             <th class="py-3 px-4 text-center">PiC</th>
                             <th class="py-3 px-4 text-center">Department</th>
                             <th class="py-3 px-4 text-center">Date</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">Due Date</th>
                             <th class="py-3 px-4 text-center">Action</th>
                         </tr>
                     </thead>
@@ -178,6 +180,7 @@
                                 </td>
                                 <td class="p-2 text-xs text-slate-600 font-medium text-center">{{ $ticket->user_name ?? ($ticket->user->name ?? 'User') }}</td>
                                 <td class="p-2 text-xs text-slate-600 font-medium text-center">{{ $ticket->category }}</td>
+                                <td class="p-2 text-xs font-medium text-slate-600 text-center">{{ $ticket->type }}</td>
                                 <td class="p-2 text-center">
                                     <span class="px-2.5 py-1 rounded-full font-bold text-[10px]
                                         @if($ticket->priority == 'Urgent') bg-red-100 text-red-800
@@ -205,6 +208,19 @@
                                         {{ is_string($ticket->created_at) ? \Carbon\Carbon::parse($ticket->created_at)->format('d M Y') : $ticket->created_at->format('d M Y') }}
                                     @else
                                         {{ $ticket->date ? \Carbon\Carbon::parse($ticket->date)->format('d M Y') : '-' }}
+                                    @endif
+                                </td>
+                                <td class="p-2 text-xs font-medium text-center whitespace-nowrap truncate max-w-xs">
+                                    @if(!empty($ticket->due_date))
+                                        @php
+                                            $dueDate = \Carbon\Carbon::parse($ticket->due_date);
+                                            $isOverdue = $dueDate->isPast() && !in_array($ticket->status, ['Close', 'Closed']);
+                                        @endphp
+                                        <span class="{{ $isOverdue ? 'text-red-600 font-bold' : 'text-slate-500' }}">
+                                            {{ $dueDate->format('d M Y') }}
+                                        </span>
+                                    @else
+                                        <span class="text-slate-400">-</span>
                                     @endif
                                 </td>
                                 <td class="p-2 text-center">

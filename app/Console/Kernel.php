@@ -13,6 +13,7 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         $schedule->command('helpdesk:sync-emails')->everyMinute()->withoutOverlapping();
+        $schedule->command('tickets:due-reminders')->dailyAt('08:30');
     }
 
     /**

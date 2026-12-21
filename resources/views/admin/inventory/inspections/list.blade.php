@@ -206,7 +206,7 @@
                                             </span>
                                         </td>
 
-                                        <td class="py-3.5 px-4 text-center font-bold text-slate-700">
+                                        <td class="py-3.5 px-4 text-center font-semibold text-slate-700">
                                             {{ $session->inspector_name }}
                                         </td>
 

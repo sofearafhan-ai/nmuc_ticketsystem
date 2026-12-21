@@ -274,6 +274,7 @@ class AdminController extends Controller
             'location'      => 'required|string',
             'department_id' => 'nullable|exists:departments,department_id',
             'pic'           => 'nullable|exists:users,user_id',
+            'due_date'      => 'nullable|date',
         ]);
 
         $ticket = Ticket::with(['replies', 'user', 'department'])->where('ticket_id', $id)->firstOrFail();
@@ -283,6 +284,13 @@ class AdminController extends Controller
         $oldPic    = $ticket->pic;
         $newPic    = $request->pic;
 
+        $closedAt = $ticket->closed_at;
+        if (in_array($newStatus, ['Close', 'Closed']) && !in_array($oldStatus, ['Close', 'Closed'])) {
+            $closedAt = now();
+        } elseif (!in_array($newStatus, ['Close', 'Closed'])) {
+            $closedAt = null;
+        }
+
         $ticket->update([
             'category'      => $request->category,
             'type'          => $request->type,
@@ -291,6 +299,8 @@ class AdminController extends Controller
             'location'      => $request->location,
             'department_id' => $request->department_id,
             'pic'           => $request->pic,
+            'due_date'      => $request->due_date,
+            'closed_at'     => $closedAt,
         ]);
 
         $ticket->refresh();
@@ -499,7 +509,9 @@ class AdminController extends Controller
                 $recipientEmail = trim((string) ($ticket->user_email ?? $ticket->user->email ?? ''));
                 $recipientName  = $ticket->user_name ?? $ticket->user->full_name ?? $ticket->user->name ?? 'User';
                 $closedByName   = Auth::user()->full_name ?? Auth::user()->name ?? 'Helpdesk Support';
-                $closedAt       = now()->format('d M Y, h:i A');
+                $closedAt       = $ticket->closed_at
+                    ? \Carbon\Carbon::parse($ticket->closed_at)->format('d M Y, h:i A')
+                    : now()->format('d M Y, h:i A');
 
                 if (!empty($recipientEmail) && filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
                     $superAdminEmails = User::where('role', 'Super Admin')->pluck('email')->toArray();

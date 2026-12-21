@@ -45,10 +45,8 @@
         </a>
     </div>
 
-    <!-- GRID LAYOUT 2 COLUMN -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
-        <!-- LEFT SIDE: Conversation / Chat Area (Width 2/3) -->
         <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col h-[650px]">
             
             @php
@@ -59,15 +57,12 @@
                 $isTicketClosed = in_array($ticket->status ?? '', ['Close', 'Closed']);
             @endphp
 
-            <!-- Active Chat Header -->
             <div class="px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between shadow-2xs shrink-0">
                 <div class="flex items-center gap-3 min-w-0">
-                    <!-- Avatar Initial -->
                     <div class="w-10 h-10 rounded-full bg-emerald-500 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-xs">
                         {{ strtoupper(substr($activeUserName, 0, 1)) }}
                     </div>
                     
-                    <!-- Header Title & Status -->
                     <div class="flex-1 flex items-center justify-between gap-2 min-w-0">
                         <div class="min-w-0">
                             <h6 class="text-xs md:text-base font-bold text-slate-800 truncate">
@@ -90,10 +85,8 @@
                 </div>
             </div>
 
-            <!-- Chat Messages Scroll Area -->
             <div class="flex-1 p-5 md:p-6 overflow-y-auto custom-scrollbar space-y-4 bg-white" id="editMessageScrollContainer">
                 
-                <!-- Main Submission Message -->
                 <div class="flex items-end gap-2.5 max-w-[85%] md:max-w-[70%]">
                     <div class="w-8 h-8 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs mb-1">
                         {{ strtoupper(substr($activeUserName, 0, 1)) }}
@@ -136,7 +129,6 @@
                     </div>
                 </div>
 
-               <!-- Replies Loop -->
                 @if(isset($ticket->replies) && $ticket->replies->count() > 0)
                     @foreach($ticket->replies as $reply)
                         @php
@@ -266,7 +258,6 @@
                 @endif
             </div>
 
-            <!-- Bottom Chat Input Bar -->
             <div class="p-4 bg-white border-t border-slate-200 shrink-0">
                 @if($isTicketClosed)
                     <div class="p-3 bg-slate-100 rounded-xl text-center text-xs font-semibold text-slate-500 flex items-center justify-center gap-2 border border-slate-200">
@@ -277,7 +268,6 @@
                     <form action="{{ route('admin.messages.reply', $activeId) }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-2">
                         @csrf
                         
-                        <!-- File Preview Name Indicator -->
                         <div id="filePreviewContainerEdit" class="hidden items-center justify-between bg-orange-50 px-3 py-1.5 rounded-lg border border-orange-200 text-xs text-orange-700">
                             <span class="truncate flex items-center gap-1.5">
                                 <i class="fa-solid fa-image"></i>
@@ -379,6 +369,15 @@
                             </option>
                         @endforeach
                     </select>
+                </div>
+
+                <div>
+                    <label for="due_date" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Due Date</label>
+                    <div class="relative">
+                        <input type="date" id="due_date" name="due_date"
+                            value="{{ old('due_date', $ticket->due_date ? \Carbon\Carbon::parse($ticket->due_date)->format('Y-m-d') : '') }}"
+                            class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition cursor-pointer">
+                    </div>
                 </div>
 
                 <div>

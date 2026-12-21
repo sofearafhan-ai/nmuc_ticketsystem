@@ -172,40 +172,83 @@
                     $activeDisplayNo = '#TC-' . $activeId;
                     $isTicketClosed = in_array($activeTicket->status ?? '', ['Close', 'Closed']);
                     $currentUserId = Auth::user()->user_id ?? Auth::id();
+
+                    $openDateFormatted = !empty($activeTicket->created_at)
+                        ? \Carbon\Carbon::parse($activeTicket->created_at)->format('d M Y, h:i A')
+                        : (!empty($activeTicket->date) ? \Carbon\Carbon::parse($activeTicket->date)->format('d M Y') : '-');
+
+                    $closeDateFormatted = '-';
+                    if ($isTicketClosed) {
+                        if (!empty($activeTicket->closed_at)) {
+                            $closeDateFormatted = \Carbon\Carbon::parse($activeTicket->closed_at)->format('d M Y, h:i A');
+                        } elseif (!empty($activeTicket->updated_at)) {
+                            $closeDateFormatted = \Carbon\Carbon::parse($activeTicket->updated_at)->format('d M Y, h:i A');
+                        }
+                    }
+
+                    $dueDateFormatted = !empty($activeTicket->due_date)
+                        ? \Carbon\Carbon::parse($activeTicket->due_date)->format('d M Y')
+                        : '-';
+
+                    $isOverdue = !empty($activeTicket->due_date)
+                        && \Carbon\Carbon::parse($activeTicket->due_date)->isPast()
+                        && !$isTicketClosed;
                 @endphp
 
-                <div class="px-4 md:px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between shadow-2xs shrink-0">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <button type="button"
-                                @click="mobileChatOpen = false"
-                                class="md:hidden w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition cursor-pointer"
-                                title="Back to ticket list">
-                            <i class="fa-solid fa-arrow-left text-sm"></i>
-                        </button>
+                <!-- Active Chat Header + Info Bar (Open Ticket, Close Ticket, Due Date) -->
+                <div class="bg-white border-b border-slate-200 shadow-2xs shrink-0">
+                    <div class="px-4 md:px-6 py-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button type="button"
+                                    @click="mobileChatOpen = false"
+                                    class="md:hidden w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition cursor-pointer"
+                                    title="Back to ticket list">
+                                <i class="fa-solid fa-arrow-left text-sm"></i>
+                            </button>
 
-                        <div class="w-10 h-10 rounded-full bg-emerald-500 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-xs">
-                            <i class="fa-solid fa-user"></i>
+                            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-xs">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            
+                            <div class="flex flex-col min-w-0">
+                                <h6 class="text-base font-bold text-slate-800 truncate leading-snug">
+                                    {{ $activeDisplayNo }}
+                                </h6>
+                                <p class="text-xs text-slate-500 font-medium truncate">
+                                    {{ $activeTicket->title }}
+                                </p>
+                            </div>
                         </div>
-                        
-                        <div class="flex flex-col min-w-0">
-                            <h6 class="text-base font-bold text-slate-800 truncate leading-snug">
-                                {{ $activeDisplayNo }}
-                            </h6>
-                            <p class="text-xs text-slate-500 font-medium truncate">
-                                {{ $activeTicket->title }}
-                            </p>
+
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="px-2.5 py-1 rounded-full font-bold text-xs
+                                @if(($activeTicket->status ?? '') == 'New') bg-emerald-100 text-emerald-700
+                                @elseif(($activeTicket->status ?? '') == 'Processing') bg-blue-100 text-blue-700
+                                @elseif(($activeTicket->status ?? '') == 'Pending') bg-amber-100 text-amber-700
+                                @elseif($isTicketClosed) bg-red-100 text-red-700
+                                @else bg-slate-100 text-slate-700 @endif">
+                                {{ $activeTicket->status }}
+                            </span>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-3 shrink-0">
-                        <span class="px-2.5 py-1 rounded-full font-bold text-xs
-                            @if(($activeTicket->status ?? '') == 'New') bg-emerald-100 text-emerald-700
-                            @elseif(($activeTicket->status ?? '') == 'Processing') bg-blue-100 text-blue-700
-                            @elseif(($activeTicket->status ?? '') == 'Pending') bg-amber-100 text-amber-700
-                            @elseif(($activeTicket->status ?? '') == 'Close' || ($activeTicket->status ?? '') == 'Closed') bg-red-100 text-red-700
-                            @else bg-slate-100 text-slate-700 @endif">
-                            {{ $activeTicket->status }}
-                        </span>
+                    <div class="grid grid-cols-3 divide-x divide-slate-200 border-t border-slate-200 bg-slate-50/70 text-center">
+                        <div class="px-3 py-2.5">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Open Ticket</div>
+                            <div class="text-[11px] md:text-xs font-semibold text-slate-800 mt-0.5 truncate">{{ $openDateFormatted }}</div>
+                        </div>
+
+                        <div class="px-3 py-2.5">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Close Ticket</div>
+                            <div class="text-[11px] md:text-xs font-semibold text-slate-800 mt-0.5 truncate">{{ $closeDateFormatted }}</div>
+                        </div>
+
+                        <div class="px-3 py-2.5">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Due Date</div>
+                            <div class="text-[11px] md:text-xs font-semibold mt-0.5 truncate {{ $isOverdue ? 'text-red-600' : 'text-slate-800' }}">
+                                {{ $dueDateFormatted }}
+                            </div>
+                        </div>
                     </div>
                 </div>
 

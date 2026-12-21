@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class SuperAdminController extends Controller
 {
@@ -50,6 +52,96 @@ class SuperAdminController extends Controller
             'departments' => Department::count(),
         ];
 
+        $departments = Department::all();
+
+        // ==========================================
+        // GRAPH DATA: TICKETS BY DEPARTMENT (BY YEAR)
+        // ==========================================
+        $currentYear = Carbon::now()->year;
+        $selectedYear = (int) $request->get('chart_year', $currentYear);
+
+        $dbYears = Ticket::selectRaw('YEAR(created_at) as year')
+            ->whereNotNull('created_at')
+            ->distinct()
+            ->pluck('year')
+            ->toArray();
+
+        $availableYears = collect(array_merge($dbYears, [$currentYear, $currentYear - 1]))
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        if (!$availableYears->contains($selectedYear)) {
+            $selectedYear = $currentYear;
+        }
+
+        $chartLabels = [];
+        $monthNumbers = range(1, 12);
+        foreach ($monthNumbers as $m) {
+            $chartLabels[] = Carbon::createFromDate($selectedYear, $m, 1)->format('F');
+        }
+
+        $palette = [
+            ['border' => '#0f5156', 'bg' => 'rgba(15, 81, 86, 0.12)'],  
+            ['border' => '#9f121b', 'bg' => 'rgba(159, 18, 27, 0.12)'],  
+            ['border' => '#f97316', 'bg' => 'rgba(249, 115, 22, 0.12)'], 
+            ['border' => '#2563eb', 'bg' => 'rgba(37, 99, 235, 0.12)'],  
+            ['border' => '#7c3aed', 'bg' => 'rgba(124, 58, 237, 0.12)'], 
+            ['border' => '#059669', 'bg' => 'rgba(5, 150, 105, 0.12)'],  
+        ];
+
+        $rawCounts = Ticket::select(
+                'department_id',
+                DB::raw('MONTH(created_at) as month_num'),
+                DB::raw('COUNT(*) as total')
+            )
+            ->whereYear('created_at', $selectedYear)
+            ->groupBy('department_id', 'month_num')
+            ->get()
+            ->groupBy('department_id');
+
+        $chartDatasets = [];
+        $deptSummaries = [];
+
+        foreach ($departments as $index => $dept) {
+            $color = $palette[$index % count($palette)];
+            $deptData = [];
+            $deptTotal = 0;
+
+            $deptRecords = $rawCounts->get($dept->department_id, collect())->keyBy('month_num');
+
+            foreach ($monthNumbers as $mNum) {
+                $count = isset($deptRecords[$mNum]) ? (int) $deptRecords[$mNum]->total : 0;
+                $deptData[] = $count;
+                $deptTotal += $count;
+            }
+
+            $chartDatasets[] = [
+                'label'                => $dept->department_name,
+                'data'                 => $deptData,
+                'borderColor'          => $color['border'],
+                'backgroundColor'      => $color['bg'],
+                'pointBackgroundColor' => $color['border'],
+                'pointBorderColor'     => '#ffffff',
+                'pointBorderWidth'     => 2,
+                'pointRadius'          => 5,
+                'pointHoverRadius'     => 7,
+                'borderWidth'          => 2.2,
+                'tension'              => 0.45,
+                'fill'                 => true,
+            ];
+
+            $deptSummaries[] = [
+                'name'  => $dept->department_name,
+                'total' => $deptTotal,
+                'color' => $color['border'],
+            ];
+        }
+
+        // ==========================================
+        // UNASSIGNED TICKETS TABLE & FILTER
+        // ==========================================
         $unassignedQuery = Ticket::with('department')->where(function ($q) {
             $q->whereNull('pic')->orWhere('pic', '');
         });
@@ -85,14 +177,17 @@ class SuperAdminController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $departments = Department::all();
-
         return view('superadmin.dashboard', compact(
             'ticketStats',
             'inventoryStats',
             'userStats',
             'recentTickets',
-            'departments'
+            'departments',
+            'chartLabels',
+            'chartDatasets',
+            'deptSummaries',
+            'availableYears',
+            'selectedYear'
         ));
     }
 

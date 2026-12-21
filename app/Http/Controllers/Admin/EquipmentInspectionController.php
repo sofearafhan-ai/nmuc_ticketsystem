@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\User;
+use App\Models\Notification;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -280,6 +282,22 @@ class EquipmentInspectionController extends Controller
                 'checked_at' => now()->toDateString(),
                 'updated_at' => now(),
             ]);
+
+        $checker = User::where('user_id', $request->checked_by)->first();
+        $checkerName = $checker ? ($checker->full_name ?? $checker->name) : (Auth::user()->full_name ?? 'Admin');
+
+        $superAdmins = User::where('role', 'Super Admin')->get();
+
+        foreach ($superAdmins as $superAdmin) {
+            Notification::create([
+                'user_id'              => $superAdmin->user_id,
+                'notification_type'    => 'inspection_checked',
+                'notification_title'   => 'Inspection Pending Verification (' . $session->doc_id . ')',
+                'notification_message' => $checkerName . ' has checked the ' . $session->type . ' inspection report (' . $session->doc_id . '). Please verify and approve.',
+                'notification_link'    => route('superadmin.inspections.show', $session->id),
+                'is_read'              => 0,
+            ]);
+        }
 
         return back()->with('success', 'Checked By has been updated.');
     }
