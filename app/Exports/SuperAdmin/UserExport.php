@@ -77,7 +77,7 @@ class UserExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize
             $departmentName,
             $user->role,
             $user->user_status ?? 'Active',
-            !empty($user->created_at) ? \Carbon\Carbon::parse($user->created_at)->format('d M Y, h:i A') : '-',
+            !empty($user->created_at) ? \Carbon\Carbon::parse($user->created_at)->format('d M Y') : '-',
         ];
     }
 

@@ -156,7 +156,8 @@
                             <th class="py-3 px-4 text-center">Type</th>
                             <th class="py-3 px-4 text-center">Priority</th>
                             <th class="py-3 px-4 text-center">Location</th>
-                            <th class="py-3 px-4 text-center truncate max-w-xs">To Department</th>
+                            <th class="py-3 px-4 text-center truncate max-w-xs">Department</th>
+                            <th class="py-3 px-4 text-center">PiC</th>
                             <th class="py-3 px-4 text-center">Status</th>
                             <th class="py-3 px-4 text-center">Date</th>
                             <th class="py-3 px-4 text-center">Action</th>
@@ -188,6 +189,9 @@
                             <td class="p-2 text-center">{{ $ticket->location }}</td>
                             <td class="p-2 text-center">
                                 {{ $ticket->department->name ?? $ticket->department->department_name ?? $ticket->department_name ?? $ticket->department_id ?? '-' }}
+                            </td>
+                            <td class="p-2 text-xs text-slate-500 font-medium text-center">
+                                {{ $ticket->picAdmin->full_name ?? $ticket->picAdmin->name ?? $ticket->pic ?? '-' }}
                             </td>
                             <td class="p-2 text-center">
                                 <span class="px-2.5 py-1 rounded-full font-bold text-[10px]

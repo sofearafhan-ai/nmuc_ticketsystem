@@ -1042,4 +1042,44 @@ class AdminController extends Controller
 
         return redirect()->route('admin.inventory.index')->with('success', 'New inventory asset(s) successfully registered!');
     }
+
+    public function updateStatusFromPowerAutomate(Request $request)
+    {
+        $request->validate([
+            'ticket_id' => 'required|string',
+            'status'    => 'required|string',
+        ]);
+
+        $cleanId = trim(str_ireplace(['#TC-', '#'], '', $request->ticket_id));
+
+        $ticket = Ticket::where('ticket_id', $request->ticket_id)
+            ->orWhere('ticket_id', $cleanId)
+            ->orWhere('ticket_id', '#TC-' . $cleanId)
+            ->first();
+
+        if (!$ticket) {
+            return response()->json(['message' => 'Ticket not found'], 404);
+        }
+
+        $incomingStatus = strtolower(trim($request->status));
+
+        if (in_array($incomingStatus, ['completed', 'complete', 'cancelled', 'canceled', 'close', 'closed'])) {
+            $ticket->update([
+                'status' => 'Close',
+            ]);
+
+            TicketReply::create([
+                'ticket_id'   => $ticket->ticket_id,
+                'sender_name' => 'System (Power Automate)',
+                'sender_role' => 'System',
+                'message'     => 'STATUS_CHANGE:Close',
+            ]);
+        }
+
+        return response()->json([
+            'success'    => true,
+            'ticket_id'  => $ticket->ticket_id,
+            'new_status' => $ticket->status,
+        ]);
+    }
 }

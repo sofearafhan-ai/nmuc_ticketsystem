@@ -84,6 +84,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/admin/tickets', [AdminController::class, 'storeTicket'])->name('admin.tickets.store');
         Route::delete('/admin/tickets/{id}', [AdminController::class, 'destroyTicket'])->name('admin.tickets.destroy');
 
+        Route::post('/power-automate/ticket-status', [AdminController::class, 'updateStatusFromPowerAutomate']);
+
         Route::get('/admin/messages', [AdminController::class, 'messages'])->name('admin.messages.index');
         Route::get('/admin/messages/{ticketId}', [AdminController::class, 'showConversation'])->name('admin.messages.show');
         Route::post('/admin/messages/{ticketId}', [AdminController::class, 'replyMessage'])->name('admin.messages.reply');

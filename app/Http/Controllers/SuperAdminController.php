@@ -651,6 +651,8 @@ class SuperAdminController extends Controller
             'location'      => $request->location,
             'department_id' => $request->department_id,
             'pic'           => $request->pic,
+            'due_date'      => $request->due_date,
+            'closed_at'     => $closedAt,
         ]);
 
         $ticket->refresh();

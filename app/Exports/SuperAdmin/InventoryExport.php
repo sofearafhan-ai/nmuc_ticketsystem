@@ -14,6 +14,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class InventoryExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize, WithStyles
 {
     protected $request;
+    protected $rowNumber = 0;
 
     public function __construct(Request $request)
     {
@@ -22,7 +23,7 @@ class InventoryExport implements FromQuery, WithHeadings, WithMapping, ShouldAut
 
     public function query()
     {
-        $query = Inventory::query();
+        $query = Inventory::with('user');
 
         if ($this->request->filled('search')) {
             $search = $this->request->search;
@@ -34,8 +35,8 @@ class InventoryExport implements FromQuery, WithHeadings, WithMapping, ShouldAut
                   ->orWhere('serial_number', 'like', "%{$search}%")
                   ->orWhere('item_location', 'like', "%{$search}%")
                   ->orWhereHas('user', function ($userQuery) use ($search) {
-                    $userQuery->where('full_name', 'like', "%{$search}%");
-});;
+                      $userQuery->where('full_name', 'like', "%{$search}%");
+                  });
             });
         }
 
@@ -64,16 +65,18 @@ class InventoryExport implements FromQuery, WithHeadings, WithMapping, ShouldAut
 
     public function map($item): array
     {
+        $this->rowNumber++;
+
         return [
-            $item->item_id ?? $item->id,
-            $item->name ?? $item->item_name,
+            $this->rowNumber,
+            $item->name ?? $item->item_name ?? '-',
             $item->item_type ?? $item->type ?? '-',
             $item->item_manufacturer ?? $item->manufacturer ?? '-',
             $item->item_model ?? $item->model ?? '-',
             $item->serial_number ?? '-',
             $item->item_location ?? $item->location ?? '-',
             $item->item_status ?? $item->status ?? '-',
-            $item->user->full_name ?? '-',
+            $item->user?->full_name ?? '-',
             !empty($item->created_at) ? \Carbon\Carbon::parse($item->created_at)->format('d M Y') : '-',
         ];
     }

@@ -328,12 +328,10 @@
                 </div>
             </div>
 
-            <!-- Ticket Information Update Form -->
             <form action="{{ route('superadmin.tickets.update', $activeId) }}" method="POST" class="space-y-4">
                 @csrf
                 @method('PUT')
 
-                <!-- Category -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Category</label>
                     <select name="category" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -343,7 +341,6 @@
                     </select>
                 </div>
 
-                <!-- Type -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Type</label>
                     <select name="type" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -353,7 +350,6 @@
                     </select>
                 </div>
 
-                <!-- Status -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Status</label>
                     <select name="status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -363,7 +359,6 @@
                     </select>
                 </div>
 
-                <!-- Priority -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Priority</label>
                     <select name="priority" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -373,7 +368,6 @@
                     </select>
                 </div>
 
-                <!-- Incident Location -->
                 <div>
                     <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Incident Location</label>
                     <div class="relative">
@@ -383,7 +377,6 @@
                     </div>
                 </div>
 
-                <!-- Dropdown Department -->
                 <div>
                     <label for="department_select" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Department</label>
                     <select name="department_id" id="department_select" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition">
@@ -395,6 +388,15 @@
                             </option>
                         @endforeach
                     </select>
+                </div>
+
+                  <div>
+                    <label for="due_date" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Due Date</label>
+                    <div class="relative">
+                        <input type="date" id="due_date" name="due_date"
+                            value="{{ old('due_date', $ticket->due_date ? \Carbon\Carbon::parse($ticket->due_date)->format('Y-m-d') : '') }}"
+                            class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition cursor-pointer">
+                    </div>
                 </div>
 
                 <div>
@@ -424,17 +426,14 @@
 
 </div>
 
-<!-- Client-side Script -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     
-    // Auto Scroll Chat
     const scrollContainer = document.getElementById('editMessageScrollContainer');
     if (scrollContainer) {
         scrollContainer.scrollTop = scrollContainer.scrollHeight;
     }
-    
-    // File Preview Handler
+
     const fileInput = document.getElementById('attachmentInputEdit');
     const filePreviewContainer = document.getElementById('filePreviewContainerEdit');
     const fileNameDisplay = document.getElementById('fileNameDisplayEdit');
@@ -458,7 +457,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Filter PIC options by Department selection
     const deptSelect = document.getElementById('department_select');
     const picSelect = document.getElementById('pic_select');
 

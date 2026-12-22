@@ -3,12 +3,11 @@
 @section('title', 'Admin - Dashboard')
 
 @section('content')
-<!-- Chart.js Script -->
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <div class="space-y-6">
 
-    <!-- 1. HEADER / QUICK OVERVIEW CARDS -->
     <div class="bg-gradient-to-r from-orange-100 via-indigo-50 to-blue-100 p-6 rounded-3xl shadow-sm">
         <div class="mb-4">
             <h2 class="text-xl font-bold text-slate-800">Quick Overview</h2>
@@ -16,7 +15,7 @@
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
-            <!-- Card 1: Total Tickets -->
+
             <div class="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-sm flex flex-col justify-between">
                 <div>
                     <h3 class="text-2xl font-black text-slate-800">{{ $deptTicketStats['total'] ?? 0 }}</h3>
@@ -24,7 +23,6 @@
                 </div>
             </div>
 
-            <!-- Card 2: New Tickets -->
             <div class="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-sm flex flex-col justify-between">
                 <div>
                     <h3 class="text-2xl font-black text-slate-800">{{ $deptTicketStats['new'] ?? 0 }}</h3>
@@ -32,7 +30,6 @@
                 </div>
             </div>
 
-            <!-- Card 3: Processing Tickets -->
             <div class="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-sm flex flex-col justify-between">
                 <div>
                     <h3 class="text-2xl font-black text-slate-800">{{ $deptTicketStats['processing'] ?? 0 }}</h3>
@@ -40,7 +37,6 @@
                 </div>
             </div>
 
-            <!-- Card 4: Pending Tickets -->
             <div class="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-sm flex flex-col justify-between">
                 <div>
                     <h3 class="text-2xl font-black text-slate-800">{{ $deptTicketStats['pending'] ?? 0 }}</h3>
@@ -48,7 +44,6 @@
                 </div>
             </div>
 
-            <!-- Card 5: Close Tickets -->
             <div class="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-sm flex flex-col justify-between">
                 <div>
                     <h3 class="text-2xl font-black text-slate-800">{{ $deptTicketStats['close'] ?? 0 }}</h3>
@@ -56,7 +51,6 @@
                 </div>
             </div>
 
-            <!-- Card 6: Inventory Assets -->
             <div class="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-sm flex flex-col justify-between">
                 <div>
                     <h3 class="text-2xl font-black text-slate-800">{{ $inventoryStats['total'] ?? 0 }}</h3>
@@ -66,21 +60,35 @@
         </div>
     </div>
 
-    <!-- 2. BOTTOM SECTION -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        <!-- Inventory & Ticket Trends -->
         <div class="lg:col-span-2 bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-between">
-            <div>
-                <h3 class="font-bold text-slate-800 text-lg mb-1">Inventory & Ticket Trends</h3>
-                <p class="text-xs text-slate-400 mb-4">Department-wide monthly trends</p>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-lg mb-1">Inventory & Ticket Trends</h3>
+                    <p class="text-xs text-slate-400">Department-wide monthly trends</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-0.5 bg-emerald-500 inline-block rounded-full"></span>
+                        <span>Active</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 border-t-2 border-dashed border-slate-400 inline-block"></span>
+                        <span>Inactive</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-0.5 bg-orange-500 inline-block rounded-full"></span>
+                        <span>Tickets</span>
+                    </div>
+                </div>
             </div>
 
             <div class="h-64 relative">
                 <canvas id="stackedBarChart"></canvas>
             </div>
 
-            <!-- Metric Legend Bottom -->
             <div class="flex items-center gap-8 pt-4 border-t border-slate-100 mt-2">
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs">
@@ -114,7 +122,6 @@
             </div>
         </div>
 
-        <!-- Doughnut Graph -->
         <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-between">
             <div>
                 <h3 class="font-bold text-slate-800 text-lg mb-1">My Tickets Overview</h3>
@@ -253,7 +260,7 @@
                         <tr>
                             <th scope="col" class="px-4 py-3 text-center truncate max-w-xs">Ticket ID</th>
                             <th scope="col" class="px-4 py-3 text-center">Title</th>
-                            <th scope="col" class="px-4 py-3 text-center">Submitted by</th>
+                            <th scope="col" class="px-4 py-3 text-center truncate max-w-xs">Submitted by</th>
                             <th scope="col" class="px-4 py-3 text-center">Category</th>
                             <th scope="col" class="px-4 py-3 text-center">Type</th>
                             <th scope="col" class="px-4 py-3 text-center">Priority</th>
@@ -338,56 +345,106 @@
     document.addEventListener("DOMContentLoaded", function () {
         
         const ctxBar = document.getElementById('stackedBarChart').getContext('2d');
+
+        const activeGradient = ctxBar.createLinearGradient(0, 0, 0, 260);
+        activeGradient.addColorStop(0, 'rgba(16, 185, 129, 0.18)');
+        activeGradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+        const ticketGradient = ctxBar.createLinearGradient(0, 0, 0, 260);
+        ticketGradient.addColorStop(0, 'rgba(249, 115, 22, 0.15)');
+        ticketGradient.addColorStop(1, 'rgba(249, 115, 22, 0.0)');
+
         new Chart(ctxBar, {
-            type: 'bar',
+            type: 'line',
             data: {
                 labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'],
                 datasets: [
                     {
                         label: 'Active Assets',
-                        data: {!! json_encode($activeMonthly ?? [null, null, null, null, null, null, null, null, null, 0, null, null]) !!},
-                        backgroundColor: '#10b981',
-                        borderRadius: 8,
-                        borderSkipped: false,
-                        barThickness: 16
+                        data: {!! json_encode($activeMonthly ?? [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) !!},
+                        borderColor: '#10b981',
+                        backgroundColor: activeGradient,
+                        borderWidth: 2.2,
+                        tension: 0.45,
+                        fill: true,
+                        spanGaps: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#10b981',
+                        pointBorderWidth: 2
                     },
                     {
                         label: 'Inactive Assets',
-                        data: {!! json_encode($inactiveMonthly ?? [null, null, null, null, null, null, null, null, null, 0, null, null]) !!},
-                        backgroundColor: '#94a3b8',
-                        borderRadius: 8,
-                        borderSkipped: false,
-                        barThickness: 16
+                        data: {!! json_encode($inactiveMonthly ?? [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) !!},
+                        borderColor: '#94a3b8',
+                        backgroundColor: 'rgba(148, 163, 184, 0.06)',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        tension: 0.45,
+                        fill: true,
+                        spanGaps: true,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: '#94a3b8'
                     },
                     {
                         label: 'Total Tickets',
-                        data: {!! json_encode($ticketsMonthly ?? [null, null, null, null, null, null, null, null, null, 0, null, null]) !!},
-                        backgroundColor: '#f97316',
-                        borderRadius: 8,
-                        borderSkipped: false,
-                        barThickness: 16
+                        data: {!! json_encode($ticketsMonthly ?? [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) !!},
+                        borderColor: '#f97316',
+                        backgroundColor: ticketGradient,
+                        borderWidth: 2.2,
+                        tension: 0.45,
+                        fill: true,
+                        spanGaps: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#f97316',
+                        pointBorderWidth: 2
                     }
                 ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
                 scales: {
                     x: {
-                        stacked: true,
                         grid: { display: false },
-                        border: { display: false }
+                        border: { display: false },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: { size: 11, weight: '600' },
+                            padding: 8
+                        }
                     },
                     y: {
-                        stacked: true,
                         beginAtZero: true,
-                        grid: { color: '#f8fafc' },
+                        grid: { color: '#f1f5f9' },
                         border: { display: false },
-                        ticks: { stepSize: 1 }
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0,
+                            color: '#94a3b8',
+                            font: { size: 11 },
+                            padding: 8
+                        }
                     }
                 },
                 plugins: {
-                    legend: { display: false }
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        titleColor: '#ffffff',
+                        bodyColor: '#e2e8f0',
+                        padding: 10,
+                        cornerRadius: 8,
+                        usePointStyle: true
+                    }
                 }
             }
         });

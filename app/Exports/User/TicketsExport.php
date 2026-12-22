@@ -20,7 +20,8 @@ class TicketsExport implements FromQuery, WithHeadings, WithMapping
 
     public function query()
     {
-        $query = Ticket::where('user_id', Auth::id());
+        $query = Ticket::with(['department', 'picAdmin'])
+            ->where('user_id', Auth::id());
 
         if ($this->request->filled('search')) {
             $search = $this->request->search;
@@ -49,8 +50,9 @@ class TicketsExport implements FromQuery, WithHeadings, WithMapping
             'Category',
             'Type',
             'Priority',
-            'Department',
             'Location',
+            'Department',
+            'PiC',
             'Status',
             'Created At',
         ];
@@ -64,8 +66,9 @@ class TicketsExport implements FromQuery, WithHeadings, WithMapping
             $ticket->category,
             $ticket->type,
             $ticket->priority,
-            $ticket->department_id,
             $ticket->location,
+            $ticket->department?->department_name ?? '-',
+            $ticket->picAdmin->full_name ?? $ticket->picAdmin->name ?? $ticket->pic ?? '-',
             $ticket->status,
             !empty($ticket->created_at) ? \Carbon\Carbon::parse($ticket->created_at)->format('d M Y') : '-',
         ];

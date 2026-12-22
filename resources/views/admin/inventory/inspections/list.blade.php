@@ -200,7 +200,7 @@
                                         </td>
 
                                         <td class="py-3.5 px-4 text-center">
-                                            <span class="px-2.5 py-1 rounded-full font-bold text-[10px]
+                                            <span class="px-2.5 py-1 rounded-full font-bold text-[10px] truncate max-w-xs
                                                 {{ $allCompleted ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
                                                 {{ $session->completed_items }}/{{ $session->total_items }} COMPLETED
                                             </span>

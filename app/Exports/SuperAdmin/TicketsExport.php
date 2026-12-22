@@ -32,6 +32,10 @@ class TicketsExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoS
             $query->where('category', $this->request->category);
         }
 
+        if ($this->request->filled('type')) {
+            $query->where('type', $this->request->type);
+        }
+
         if ($this->request->filled('priority')) {
             $query->where('priority', $this->request->priority);
         }
@@ -62,6 +66,7 @@ class TicketsExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoS
             'Title',
             'Submitted By',
             'Category',
+            'Type',
             'Priority',
             'Status',
             'PiC',
@@ -76,6 +81,7 @@ class TicketsExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoS
             $ticket->title,
             $ticket->user_name ?? ($ticket->user->name ?? 'User'),
             $ticket->category,
+            $ticket->type,
             $ticket->priority,
             $ticket->status,
             $ticket->picAdmin->full_name ?? $ticket->picAdmin->name ?? $ticket->pic ?? '-',

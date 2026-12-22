@@ -123,7 +123,7 @@
                                 </td>
 
                                 <td class="p-3">
-                                    <span class="font-bold text-slate-800 text-xs block text-center">
+                                    <span class="font-bold text-slate-800 text-xs block text-left">
                                         {{ $user->full_name ?? $user->name }}
                                     </span>
                                 </td>

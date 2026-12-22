@@ -10,7 +10,7 @@ use Carbon\Carbon;
 class SendTicketDueReminders extends Command
 {
     protected $signature = 'tickets:due-reminders';
-    protected $description = 'Hantar notification harian untuk tiket yang hampir due date (D-1), D-Day, dan overdue sehingga close';
+    protected $description = 'Send daily notifications for tickets nearing their due date (D-1), on their due date (D-Day), and those that are overdue, until they are closed.';
 
     public function handle()
     {
@@ -74,6 +74,6 @@ class SendTicketDueReminders extends Command
             $sentCount++;
         }
 
-        $this->info("Selesai! {$sentCount} notification reminder telah dihantar.");
+        $this->info("Done! {$sentCount} notification reminders have been sent.");
     }
 }

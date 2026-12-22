@@ -193,7 +193,7 @@ class GuestTicketController extends Controller
 
             <div style='margin-top: 20px; padding-top: 14px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #64748b;'>
                 -----------------------------------------<br>
-                Please reply directly to this email if you have any further updates. Your reply will automatically appear in our helpdesk system.
+                Please reply all to this email to communicate directly. Your reply will automatically sync to the helpdesk system.
             </div>
         </div>";
 
