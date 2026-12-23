@@ -390,12 +390,14 @@
                     </select>
                 </div>
 
-                  <div>
-                    <label for="due_date" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Due Date</label>
+                <div>
+                    <label for="due_date" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
+                        Due Date
+                    </label>
                     <div class="relative">
                         <input type="date" id="due_date" name="due_date"
-                            value="{{ old('due_date', $ticket->due_date ? \Carbon\Carbon::parse($ticket->due_date)->format('Y-m-d') : '') }}"
-                            class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition cursor-pointer">
+                            value="{{ old('due_date', !empty($ticket->due_date) ? \Carbon\Carbon::parse($ticket->due_date)->format('Y-m-d') : '') }}"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none transition cursor-pointer">
                     </div>
                 </div>
 

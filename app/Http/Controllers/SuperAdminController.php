@@ -48,7 +48,7 @@ class SuperAdminController extends Controller
         $userStats = [
             'total'       => User::count(),
             'admins'      => User::whereIn('role', ['Admin', 'Super Admin'])->count(),
-            'user'        => User::where('role', 'User')->count(),
+            'user'        => User::where('role', 'Authentication User')->count(),
             'departments' => Department::count(),
         ];
 

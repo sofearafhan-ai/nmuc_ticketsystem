@@ -3,29 +3,40 @@
 namespace App\Exports\User;
 
 use App\Models\Ticket;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Maatwebsite\Excel\Concerns\FromQuery;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
 use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithColumnWidths;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Concerns\WithStyles;
+use Maatwebsite\Excel\Concerns\WithTitle;
+use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class TicketsExport implements FromQuery, WithHeadings, WithMapping
+class TicketsExport implements FromArray, WithTitle, WithColumnWidths, WithStyles, WithEvents
 {
-    protected $request;
+    protected Request $request;
+    protected $tickets;
 
     public function __construct(Request $request)
     {
         $this->request = $request;
+        $this->tickets = $this->getFilteredTickets();
     }
 
-    public function query()
+    protected function getFilteredTickets()
     {
         $query = Ticket::with(['department', 'picAdmin'])
             ->where('user_id', Auth::id());
 
         if ($this->request->filled('search')) {
             $search = $this->request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                   ->orWhere('ticket_id', 'like', "%{$search}%");
             });
@@ -39,12 +50,39 @@ class TicketsExport implements FromQuery, WithHeadings, WithMapping
             $query->where('status', $this->request->status);
         }
 
-        return $query->latest();
+        return $query->latest()->get();
     }
 
-    public function headings(): array
+    public function title(): string
+    {
+        return 'My Tickets';
+    }
+
+    public function columnWidths(): array
     {
         return [
+            'A' => 12, // Ticket ID
+            'B' => 34, // Title
+            'C' => 16, // Category
+            'D' => 14, // Type
+            'E' => 14, // Priority
+            'F' => 18, // Location
+            'G' => 20, // Department
+            'H' => 22, // PiC
+            'I' => 14, // Status
+            'J' => 16, // Created At
+        ];
+    }
+
+    public function array(): array
+    {
+        $rows = [];
+
+        $rows[] = ['MY TICKETS LIST'];
+
+        $rows[] = [''];
+
+        $rows[] = [
             'Ticket ID',
             'Title',
             'Category',
@@ -56,21 +94,111 @@ class TicketsExport implements FromQuery, WithHeadings, WithMapping
             'Status',
             'Created At',
         ];
+
+        foreach ($this->tickets as $ticket) {
+            $rows[] = [
+                $ticket->ticket_id,
+                $ticket->title,
+                $ticket->category ?? '-',
+                $ticket->type ?? '-',
+                $ticket->priority ?? '-',
+                $ticket->location ?? '-',
+                $ticket->department?->department_name ?? '-',
+                $ticket->picAdmin?->full_name ?? $ticket->picAdmin?->name ?? $ticket->pic ?? '-',
+                $ticket->status ?? '-',
+                !empty($ticket->created_at) ? Carbon::parse($ticket->created_at)->format('d M Y') : '-',
+            ];
+        }
+
+        return $rows;
     }
 
-    public function map($ticket): array
+    public function registerEvents(): array
     {
         return [
-            $ticket->ticket_id,
-            $ticket->title,
-            $ticket->category,
-            $ticket->type,
-            $ticket->priority,
-            $ticket->location,
-            $ticket->department?->department_name ?? '-',
-            $ticket->picAdmin->full_name ?? $ticket->picAdmin->name ?? $ticket->pic ?? '-',
-            $ticket->status,
-            !empty($ticket->created_at) ? \Carbon\Carbon::parse($ticket->created_at)->format('d M Y') : '-',
+            AfterSheet::class => function (AfterSheet $event) {
+                $sheet = $event->sheet->getDelegate();
+                $lastCol = 'J';
+
+                $pageSetup = $sheet->getPageSetup();
+                $pageSetup->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+                $pageSetup->setPaperSize(PageSetup::PAPERSIZE_A4);
+                $pageSetup->setFitToPage(true);
+                $pageSetup->setFitToWidth(1);
+                $pageSetup->setFitToHeight(0);
+
+                $pageMargins = $sheet->getPageMargins();
+                $pageMargins->setLeft(0.4);
+                $pageMargins->setRight(0.4);
+                $pageMargins->setTop(0.5);
+                $pageMargins->setBottom(0.5);
+
+                $sheet->mergeCells("A1:{$lastCol}1");
+                $sheet->getRowDimension(1)->setRowHeight(28);
+                $sheet->getStyle("A1:{$lastCol}1")->applyFromArray([
+                    'font' => [
+                        'bold' => true,
+                        'size' => 11,
+                        'color' => ['rgb' => '1E293B'],
+                    ],
+                    'fill' => [
+                        'fillType' => Fill::FILL_SOLID,
+                        'startColor' => ['rgb' => 'F1F5F9'],
+                    ],
+                    'alignment' => [
+                        'horizontal' => Alignment::HORIZONTAL_CENTER,
+                        'vertical' => Alignment::VERTICAL_CENTER,
+                    ],
+                    'borders' => [
+                        'outline' => [
+                            'borderStyle' => Border::BORDER_THIN,
+                            'color' => ['rgb' => '000000'],
+                        ],
+                    ],
+                ]);
+            },
         ];
+    }
+
+    public function styles(Worksheet $sheet)
+    {
+        $headerRow = 3;
+        $lastCol = 'J';
+        $lastItemRow = $headerRow + $this->tickets->count();
+
+        $sheet->getRowDimension($headerRow)->setRowHeight(22);
+        $sheet->getStyle("A{$headerRow}:{$lastCol}{$headerRow}")->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => 'F8FAFC'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+        ]);
+
+        if ($this->tickets->count() > 0) {
+            $sheet->getStyle("A{$headerRow}:{$lastCol}{$lastItemRow}")->applyFromArray([
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                    'wrapText' => true,
+                ],
+                'borders' => [
+                    'allBorders' => [
+                        'borderStyle' => Border::BORDER_THIN,
+                        'color' => ['rgb' => 'CBD5E1'],
+                    ],
+                ],
+            ]);
+
+            $sheet->getStyle("B4:B{$lastItemRow}")
+                  ->getAlignment()
+                  ->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        }
+
+        return [];
     }
 }

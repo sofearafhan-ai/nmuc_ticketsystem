@@ -51,55 +51,51 @@
 
         <div class="grid grid-cols-2 gap-4 h-full">
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2.5">
-                <div class="w-12 h-12 rounded-2xl bg-orange-100 text-orange-500 flex items-center justify-center text-xl shadow-inner">
-                    <i class="fa-solid fa-ticket"></i>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2">
+                <div class="relative w-20 h-20">
+                    <canvas id="pieTickets"></canvas>
                 </div>
-                <div class="space-y-1">
-                    <span class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">Total Ticket</span>
-                    <h3 class="text-3xl font-extrabold text-slate-800">{{ $ticketStats['total'] ?? 0 }}</h3>
-                    <p class="text-[11px] text-emerald-600 font-semibold flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-layer-group"></i> All Departments
-                    </p>
+                <div class="space-y-0.5">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">Total Ticket</span>
+                    <h3 class="text-xl font-extrabold text-slate-800">{{ $ticketStats['total'] ?? 0 }}</h3>
+                    <p class="text-[10px] text-orange-600 font-semibold">All Departments</p>
                 </div>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2.5">
-                <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-xl shadow-inner">
-                    <i class="fa-solid fa-users"></i>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2">
+                <div class="relative w-20 h-20">
+                    <canvas id="pieUsers"></canvas>
                 </div>
-                <div class="space-y-1">
-                    <span class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">Total Users</span>
-                    <h3 class="text-3xl font-extrabold text-slate-800">{{ $userStats['total'] ?? 0 }}</h3>
-                    <p class="text-[11px] text-purple-600 font-semibold">
+                <div class="space-y-0.5">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">Total Users</span>
+                    <h3 class="text-xl font-extrabold text-slate-800">{{ $userStats['total'] ?? 0 }}</h3>
+                    <p class="text-[10px] text-purple-600 font-semibold">
                         {{ $userStats['admins'] ?? 0 }} Admins / {{ $userStats['user'] ?? 0 }} User
                     </p>
                 </div>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2.5">
-                <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-500 flex items-center justify-center text-xl shadow-inner">
-                    <i class="fa-solid fa-boxes-stacked"></i>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2">
+                <div class="relative w-20 h-20">
+                    <canvas id="pieAssets"></canvas>
                 </div>
-                <div class="space-y-1">
-                    <span class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">Total Assets</span>
-                    <h3 class="text-3xl font-extrabold text-slate-800">{{ $inventoryStats['total'] ?? 0 }}</h3>
-                    <p class="text-[11px] text-blue-600 font-semibold flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-box"></i> {{ $inventoryStats['active'] ?? 0 }} Active Items
+                <div class="space-y-0.5">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">Total Assets</span>
+                    <h3 class="text-xl font-extrabold text-slate-800">{{ $inventoryStats['total'] ?? 0 }}</h3>
+                    <p class="text-[10px] text-blue-600 font-semibold">
+                        {{ $inventoryStats['active'] ?? 0 }} Active Items
                     </p>
                 </div>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2.5">
-                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-500 flex items-center justify-center text-xl shadow-inner">
-                    <i class="fa-solid fa-building"></i>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center gap-2">
+                <div class="relative w-20 h-20">
+                    <canvas id="pieDepartments"></canvas>
                 </div>
-                <div class="space-y-1">
-                    <span class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">Department</span>
-                    <h3 class="text-3xl font-extrabold text-slate-800">{{ $userStats['departments'] ?? 0 }}</h3>
-                    <p class="text-[11px] text-amber-600 font-semibold flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-sitemap"></i> System Managed
-                    </p>
+                <div class="space-y-0.5">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">Department</span>
+                    <h3 class="text-xl font-extrabold text-slate-800">{{ $userStats['departments'] ?? 0 }}</h3>
+                    <p class="text-[10px] text-amber-600 font-semibold">System Managed</p>
                 </div>
             </div>
 
@@ -313,94 +309,189 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const canvas = document.getElementById('departmentTicketsChart');
-    if (!canvas) return;
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        const labels = @json($chartLabels ?? []);
+        const datasets = @json($chartDatasets ?? []);
 
-    const ctx = canvas.getContext('2d');
-    const labels = @json($chartLabels ?? []);
-    const datasets = @json($chartDatasets ?? []);
-
-    const chart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: labels,
-            datasets: datasets
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: {
-                mode: 'index',
-                intersect: false
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: datasets
             },
-            plugins: {
-                legend: {
-                    display: false
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
                 },
-                tooltip: {
-                    backgroundColor: '#0f172a',
-                    titleColor: '#ffffff',
-                    bodyColor: '#e2e8f0',
-                    padding: 12,
-                    cornerRadius: 10,
-                    boxPadding: 6,
-                    usePointStyle: true
-                }
-            },
-            scales: {
-                x: {
-                    grid: {
+                plugins: {
+                    legend: {
                         display: false
                     },
-                    border: {
-                        display: false
-                    },
-                    ticks: {
-                        color: '#64748b',
-                        font: {
-                            size: 11,
-                            weight: '500'
-                        },
-                        padding: 10
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        titleColor: '#ffffff',
+                        bodyColor: '#e2e8f0',
+                        padding: 12,
+                        cornerRadius: 10,
+                        boxPadding: 6,
+                        usePointStyle: true
                     }
                 },
-                y: {
-                    beginAtZero: true,
-                    border: {
-                        display: false
-                    },
-                    grid: {
-                        color: '#f1f5f9'
-                    },
-                    ticks: {
-                        color: '#64748b',
-                        font: {
-                            size: 11
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
                         },
-                        precision: 0,
-                        padding: 10
+                        border: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#64748b',
+                            font: {
+                                size: 11,
+                                weight: '500'
+                            },
+                            padding: 10
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        border: {
+                            display: false
+                        },
+                        grid: {
+                            color: '#f1f5f9'
+                        },
+                        ticks: {
+                            color: '#64748b',
+                            font: {
+                                size: 11
+                            },
+                            precision: 0,
+                            padding: 10
+                        }
                     }
                 }
             }
-        }
-    });
+        });
 
-    const legendContainer = document.getElementById('departmentChartLegend');
-    if (legendContainer && datasets.length > 0) {
-        datasets.forEach((ds, index) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-2xs';
-            btn.innerHTML = `<span class="w-3 h-3 rounded-sm shrink-0" style="background-color: ${ds.borderColor};"></span><span>${ds.label}</span>`;
+        const legendContainer = document.getElementById('departmentChartLegend');
+        if (legendContainer && datasets.length > 0) {
+            datasets.forEach((ds, index) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-2xs';
+                btn.innerHTML = `<span class="w-3 h-3 rounded-sm shrink-0" style="background-color: ${ds.borderColor};"></span><span>${ds.label}</span>`;
 
-            btn.addEventListener('click', function () {
-                const isVisible = chart.isDatasetVisible(index);
-                chart.setDatasetVisibility(index, !isVisible);
-                chart.update();
-                btn.classList.toggle('opacity-40', isVisible);
-                btn.classList.toggle('line-through', isVisible);
+                btn.addEventListener('click', function () {
+                    const isVisible = chart.isDatasetVisible(index);
+                    chart.setDatasetVisibility(index, !isVisible);
+                    chart.update();
+                    btn.classList.toggle('opacity-40', isVisible);
+                    btn.classList.toggle('line-through', isVisible);
+                });
+
+                legendContainer.appendChild(btn);
             });
+        }
+    }
 
-            legendContainer.appendChild(btn);
+    const pieOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: '#0f172a',
+                titleColor: '#ffffff',
+                bodyColor: '#e2e8f0',
+                padding: 8,
+                cornerRadius: 6,
+                usePointStyle: true
+            }
+        }
+    };
+
+    const totalTickets = {{ $ticketStats['total'] ?? 0 }};
+    const openTickets = {{ $ticketStats['new'] ?? 0 }};
+    const processingTickets = {{ $ticketStats['processing'] ?? 0 }};
+    const pendingTickets = {{ $ticketStats['pending'] ?? 0 }};
+    const closedTickets = {{ $ticketStats['close'] ?? $ticketStats['closed'] ?? 0 }};
+
+    if (document.getElementById('pieTickets')) {
+        new Chart(document.getElementById('pieTickets'), {
+            type: 'pie',
+            data: {
+                labels: totalTickets > 0 ? ['Open', 'Processing', 'Pending', 'Close'] : ['No Tickets'],
+                datasets: [{
+                    data: totalTickets > 0 ? [openTickets, processingTickets, pendingTickets, closedTickets] : [1],
+                    backgroundColor: totalTickets > 0 ? ['#18b72b', '#f97316', '#f0b25b', '#e81224'] : ['#cbd5e1'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: pieOptions
+        });
+    }
+
+    const adminsCount = {{ $userStats['admins'] ?? 0 }};
+    const usersCount = {{ $userStats['user'] ?? 0 }};
+
+    if (document.getElementById('pieUsers')) {
+        new Chart(document.getElementById('pieUsers'), {
+            type: 'pie',
+            data: {
+                labels: ['Admins', 'Users'],
+                datasets: [{
+                    data: (adminsCount + usersCount) > 0 ? [adminsCount, usersCount] : [1],
+                    backgroundColor: (adminsCount + usersCount) > 0 ? ['#9333ea', '#d8b4fe'] : ['#9333ea'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: pieOptions
+        });
+    }
+
+    const totalAssets = {{ $inventoryStats['total'] ?? 0 }};
+    const activeAssets = {{ $inventoryStats['active'] ?? 0 }};
+    const inactiveAssets = Math.max(totalAssets - activeAssets, 0);
+
+    if (document.getElementById('pieAssets')) {
+        new Chart(document.getElementById('pieAssets'), {
+            type: 'pie',
+            data: {
+                labels: ['Active', 'Inactive'],
+                datasets: [{
+                    data: totalAssets > 0 ? [activeAssets, inactiveAssets] : [1],
+                    backgroundColor: totalAssets > 0 ? ['#3b82f6', '#cbd5e1'] : ['#3b82f6'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: pieOptions
+        });
+    }
+
+    const deptCount = {{ $userStats['departments'] ?? 0 }};
+
+    if (document.getElementById('pieDepartments')) {
+        new Chart(document.getElementById('pieDepartments'), {
+            type: 'pie',
+            data: {
+                labels: ['Departments'],
+                datasets: [{
+                    data: [deptCount || 1],
+                    backgroundColor: ['#f59e0b'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: pieOptions
         });
     }
 });

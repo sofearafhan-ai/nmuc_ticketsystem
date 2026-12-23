@@ -195,7 +195,6 @@
                         && !$isTicketClosed;
                 @endphp
 
-                <!-- Active Chat Header + Info Bar (Open Ticket, Close Ticket, Due Date) -->
                 <div class="bg-white border-b border-slate-200 shadow-2xs shrink-0">
                     <div class="px-4 md:px-6 py-4 flex items-center justify-between">
                         <div class="flex items-center gap-3 min-w-0">
@@ -232,19 +231,19 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-3 divide-x divide-slate-200 border-t border-slate-200 bg-slate-50/70 text-center">
+                    <div class="grid grid-cols-3 divide-x divide-orange-200 border-t border-orange-200 bg-orange-50/70 text-center">
                         <div class="px-3 py-2.5">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Open Ticket</div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-orange-500">Open Ticket</div>
                             <div class="text-[11px] md:text-xs font-semibold text-slate-800 mt-0.5 truncate">{{ $openDateFormatted }}</div>
                         </div>
 
                         <div class="px-3 py-2.5">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Close Ticket</div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-orange-500">Close Ticket</div>
                             <div class="text-[11px] md:text-xs font-semibold text-slate-800 mt-0.5 truncate">{{ $closeDateFormatted }}</div>
                         </div>
 
                         <div class="px-3 py-2.5">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Due Date</div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-orange-500">Due Date</div>
                             <div class="text-[11px] md:text-xs font-semibold mt-0.5 truncate {{ $isOverdue ? 'text-red-600' : 'text-slate-800' }}">
                                 {{ $dueDateFormatted }}
                             </div>
